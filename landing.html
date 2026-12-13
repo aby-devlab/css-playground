@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#080b16">
+    <meta name="description" content="CSS Lab — Projets et expérimentations Web du BTS Développeur Web Full Stack.">
     <title>CSS Lab — INSFP Imerzoukene Mohamed Arezki</title>
 
     <style>
@@ -32,21 +33,11 @@
             padding: 38px 20px;
             margin-bottom: 65px;
             background:
-                radial-gradient(
-                    ellipse at 50% 0%,
-                    rgba(0, 220, 255, 0.18),
-                    transparent 65%
-                ),
-                linear-gradient(
-                    120deg,
-                    #0c1428,
-                    #11102b,
-                    #0b192b,
-                    #0c1428
-                );
+                radial-gradient(ellipse at 50% 0%, rgba(0,220,255,.18), transparent 65%),
+                linear-gradient(120deg, #0c1428, #11102b, #0b192b, #0c1428);
             background-size: 200% 200%;
             animation: bannerGradient 10s ease infinite;
-            border-bottom: 1px solid rgba(0, 220, 255, 0.35);
+            border-bottom: 1px solid rgba(0,220,255,.35);
         }
 
         .institution-banner::before {
@@ -56,14 +47,7 @@
             left: -100%;
             width: 100%;
             height: 2px;
-            background: linear-gradient(
-                90deg,
-                transparent,
-                #00dcff,
-                #a77bff,
-                #00dcff,
-                transparent
-            );
+            background: linear-gradient(90deg, transparent, #00dcff, #a77bff, #00dcff, transparent);
             animation: neonLine 5s linear infinite;
         }
 
@@ -77,7 +61,7 @@
             left: 50%;
             transform: translateX(-50%);
             background: #00dcff;
-            opacity: 0.12;
+            opacity: .12;
             filter: blur(90px);
             border-radius: 50%;
             animation: haloPulse 4s ease-in-out infinite alternate;
@@ -89,8 +73,8 @@
             letter-spacing: 2px;
             margin-bottom: 14px;
             color: white;
-            text-shadow: 0 0 12px rgba(0, 220, 255, 0.45);
-            animation: fadeUp 0.8s ease both;
+            text-shadow: 0 0 12px rgba(0,220,255,.45);
+            animation: fadeUp .8s ease both;
         }
 
         .training-info {
@@ -103,7 +87,7 @@
 
         .module-info {
             color: #b9c1d4;
-            font-size: 0.88rem;
+            font-size: .88rem;
             margin-top: 7px;
             animation: fadeUp 1.2s ease both;
         }
@@ -111,30 +95,22 @@
         /* ANIMATIONS */
 
         @keyframes bannerGradient {
-            0%, 100% {
-                background-position: 0% 50%;
-            }
-            50% {
-                background-position: 100% 50%;
-            }
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
         }
 
         @keyframes neonLine {
-            0% {
-                left: -100%;
-            }
-            100% {
-                left: 100%;
-            }
+            0% { left: -100%; }
+            100% { left: 100%; }
         }
 
         @keyframes haloPulse {
             from {
-                opacity: 0.08;
-                transform: translateX(-50%) scale(0.8);
+                opacity: .08;
+                transform: translateX(-50%) scale(.8);
             }
             to {
-                opacity: 0.22;
+                opacity: .22;
                 transform: translateX(-50%) scale(1.3);
             }
         }
@@ -160,7 +136,7 @@
 
         .topline {
             color: #00dcff;
-            font-size: 0.75rem;
+            font-size: .75rem;
             letter-spacing: 4px;
             text-transform: uppercase;
             margin-bottom: 18px;
@@ -171,12 +147,7 @@
             letter-spacing: -4px;
             line-height: 1;
             margin-bottom: 25px;
-            background: linear-gradient(
-                100deg,
-                #fff,
-                #00dcff,
-                #a77bff
-            );
+            background: linear-gradient(100deg, #fff, #00dcff, #a77bff);
             background-clip: text;
             -webkit-background-clip: text;
             color: transparent;
@@ -192,26 +163,30 @@
 
         .section-label {
             color: #78839d;
-            font-size: 0.75rem;
+            font-size: .75rem;
             letter-spacing: 3px;
             margin-bottom: 18px;
         }
 
-        /* CARTE PROJET */
+        /* CARTES PROJETS */
+
+        .projects {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
 
         .project-card {
-            display: block;
+            display: flex;
+            flex-direction: column;
             text-decoration: none;
             color: inherit;
-            padding: 35px;
-            border: 1px solid rgba(0, 220, 255, 0.2);
+            padding: 30px;
+            min-height: 270px;
+            border: 1px solid rgba(0,220,255,.2);
             border-radius: 18px;
-            background: linear-gradient(
-                135deg,
-                rgba(17, 27, 48, 0.95),
-                rgba(19, 15, 42, 0.95)
-            );
-            transition: 0.3s ease;
+            background: linear-gradient(135deg, rgba(17,27,48,.95), rgba(19,15,42,.95));
+            transition: .3s ease;
             position: relative;
             overflow: hidden;
         }
@@ -223,18 +198,14 @@
             left: -100%;
             width: 100%;
             height: 2px;
-            background: linear-gradient(
-                90deg,
-                #00dcff,
-                #a77bff
-            );
-            transition: 0.5s ease;
+            background: linear-gradient(90deg, #00dcff, #a77bff);
+            transition: .5s ease;
         }
 
         .project-card:hover {
             transform: translateY(-6px);
-            border-color: rgba(0, 220, 255, 0.65);
-            box-shadow: 0 15px 45px rgba(0, 220, 255, 0.08);
+            border-color: rgba(0,220,255,.65);
+            box-shadow: 0 15px 45px rgba(0,220,255,.08);
         }
 
         .project-card:hover::before {
@@ -243,42 +214,43 @@
 
         .project-number {
             color: #00dcff;
-            font-size: 0.7rem;
+            font-size: .7rem;
             letter-spacing: 3px;
             margin-bottom: 18px;
         }
 
         .project-card h2 {
-            font-size: 2rem;
+            font-size: 1.7rem;
             margin-bottom: 12px;
         }
 
         .project-card p {
             color: #aab3c8;
             line-height: 1.7;
-            margin-bottom: 25px;
+            margin-bottom: 22px;
         }
 
         .tags {
             display: flex;
             flex-wrap: wrap;
-            gap: 9px;
+            gap: 8px;
+            margin-top: auto;
         }
 
         .tag {
-            font-size: 0.72rem;
+            font-size: .7rem;
             color: #9deeff;
-            border: 1px solid rgba(0, 220, 255, 0.25);
-            background: rgba(0, 220, 255, 0.06);
+            border: 1px solid rgba(0,220,255,.25);
+            background: rgba(0,220,255,.06);
             border-radius: 30px;
-            padding: 7px 12px;
+            padding: 7px 11px;
         }
 
         .open-project {
             display: inline-block;
-            margin-top: 28px;
+            margin-top: 25px;
             color: #00dcff;
-            font-size: 0.85rem;
+            font-size: .85rem;
             font-weight: bold;
         }
 
@@ -288,18 +260,22 @@
             width: min(1000px, 90%);
             margin: 0 auto;
             padding: 25px 0;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            border-top: 1px solid rgba(255,255,255,.08);
             display: flex;
             justify-content: space-between;
             flex-wrap: wrap;
             gap: 12px;
             color: #68738b;
-            font-size: 0.75rem;
+            font-size: .75rem;
         }
 
         /* RESPONSIVE */
 
-        @media (max-width: 600px) {
+        @media (max-width: 700px) {
+            .projects {
+                grid-template-columns: 1fr;
+            }
+
             .institution-banner {
                 padding: 25px 12px;
                 margin-bottom: 45px;
@@ -311,12 +287,12 @@
             }
 
             .training-info {
-                font-size: 0.85rem;
+                font-size: .85rem;
                 line-height: 1.5;
             }
 
             .module-info {
-                font-size: 0.78rem;
+                font-size: .78rem;
                 line-height: 1.5;
             }
 
@@ -324,20 +300,10 @@
                 letter-spacing: -2px;
             }
 
-            .project-card {
-                padding: 25px;
-            }
-
-            .project-card h2 {
-                font-size: 1.7rem;
-            }
-
             footer {
                 flex-direction: column;
             }
         }
-
-        /* ACCESSIBILITÉ */
 
         @media (prefers-reduced-motion: reduce) {
             *,
@@ -352,10 +318,7 @@
 
 <body>
 
-    <!-- BANNIÈRE INSTITUTIONNELLE -->
-
     <header class="institution-banner">
-
         <div class="institution-name">
             INSFP Imerzoukene Mohamed Arezki
         </div>
@@ -367,59 +330,76 @@
         <div class="module-info">
             Module : Interface Utilisateur Statique et Adaptative
         </div>
-
     </header>
 
-    <!-- CONTENU PRINCIPAL -->
-
     <main>
-
-        <div class="topline">
-            Expérimentations CSS
-        </div>
+        <div class="topline">Expérimentations et réalisations Web</div>
 
         <h1>CSS Lab.</h1>
 
         <p class="intro">
-            Un espace dédié aux expérimentations visuelles, aux animations
-            et aux interfaces créatives réalisées avec les technologies
-            natives du Web.
+            Un espace dédié aux expérimentations visuelles, à la création
+            de sites Web et à la découverte des technologies natives du Web.
+            Retrouvez ici les projets et les travaux pratiques du groupe.
         </p>
 
-        <div class="section-label">
-            PROJETS
+        <div class="section-label">PROJETS ET EXPÉRIMENTATIONS</div>
+
+        <div class="projects">
+
+            <a href="./motion-lab/css_only_effects_showcase.html" class="project-card">
+                <div class="project-number">EXPÉRIMENTATION 01</div>
+                <h2>Motion Lab</h2>
+                <p>
+                    Sept effets visuels réalisés uniquement avec HTML et CSS.
+                    Explorez les animations, les transitions et les possibilités
+                    créatives du CSS.
+                </p>
+                <div class="tags">
+                    <span class="tag">Animations CSS</span>
+                    <span class="tag">Effets visuels</span>
+                    <span class="tag">HTML5</span>
+                    <span class="tag">Sans JavaScript</span>
+                </div>
+                <span class="open-project">Explorer le projet →</span>
+            </a>
+
+            <a href="./projet-1-solution/index.html" class="project-card">
+                <div class="project-number">PROJET 01 — SOLUTION</div>
+                <h2>Poterie Thiziri</h2>
+                <p>
+                    Création d'un site vitrine pour un atelier fictif de poterie
+                    artisanale : présentation de l'atelier, galerie des créations,
+                    tableau des tarifs et accès au formulaire de commande.
+                </p>
+                <div class="tags">
+                    <span class="tag">HTML5</span>
+                    <span class="tag">Structure sémantique</span>
+                    <span class="tag">Navigation</span>
+                    <span class="tag">Tableaux</span>
+                </div>
+                <span class="open-project">Voir la solution →</span>
+            </a>
+
+            <a href="./projet-1-solution-V2-MAJ-CSS/index.html" class="project-card">
+                <div class="project-number">PROJET 01 — VERSION 2</div>
+                <h2>Poterie Thiziri — V2</h2>
+                <p>
+                    Une version enrichie du projet initial, intégrant des éléments
+                    CSS additionnels pour approfondir la mise en forme et
+                    l'habillage visuel de l'interface.
+                </p>
+                <div class="tags">
+                    <span class="tag">HTML5</span>
+                    <span class="tag">CSS additionnel</span>
+                    <span class="tag">Mise en forme</span>
+                    <span class="tag">Version 2</span>
+                </div>
+                <span class="open-project">Découvrir la V2 →</span>
+            </a>
+
         </div>
-
-        <a href="./motion-lab/css_only_effects_showcase.html" class="project-card">
-
-            <div class="project-number">
-                EXPÉRIMENTATION 01
-            </div>
-
-            <h2>Motion Lab</h2>
-
-            <p>
-                Sept effets visuels réalisés uniquement avec HTML et CSS.
-                Explorez les animations, les transitions et les possibilités
-                créatives du CSS.
-            </p>
-
-            <div class="tags">
-                <span class="tag">Animations CSS</span>
-                <span class="tag">Effets visuels</span>
-                <span class="tag">HTML5</span>
-                <span class="tag">Sans JavaScript</span>
-            </div>
-
-            <span class="open-project">
-                Explorer le projet →
-            </span>
-
-        </a>
-
     </main>
-
-    <!-- PIED DE PAGE -->
 
     <footer>
         <span>Enseignant : M. Akli Ben Yaou</span>

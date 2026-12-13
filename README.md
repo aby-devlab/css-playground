@@ -28,6 +28,7 @@ A showcase of seven visual effects built with **HTML5 and CSS3 only**.
 ```text
 css-lab/
 ├── README.md
+├── landing.html
 └── motion-lab/
     └── index.html
 ```

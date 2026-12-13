@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Commander - Poterie Tiziri</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header>
+    <h1>Poterie Tiziri</h1>
+    <nav>
+      <ul>
+        <li><a href="index.html">Accueil</a></li>
+        <li><a href="index.html#creations">Nos créations</a></li>
+        <li><a href="index.html#tarifs">Tarifs</a></li>
+        <li><a href="formulaire.html">Commander</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Passer commande</h2>
+    <form action="#" method="post">
+
+      <fieldset>
+        <legend>Vos coordonnées</legend>
+        <p>
+          <label for="nom">Nom complet</label>
+          <input type="text" id="nom" name="nom" required>
+        </p>
+        <p>
+          <label for="email">Adresse e-mail</label>
+          <input type="email" id="email" name="email" required>
+        </p>
+        <p>
+          <label for="tel">Téléphone</label>
+          <input type="tel" id="tel" name="tel">
+        </p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Votre commande</legend>
+        <p>
+          <label for="article">Article</label>
+          <select id="article" name="article" required>
+            <option value="">-- Choisir --</option>
+            <option value="vase">Vase (2 800 DA)</option>
+            <option value="tasse">Tasse (600 DA)</option>
+            <option value="plat">Plat creux (1 500 DA)</option>
+          </select>
+        </p>
+        <p>
+          <label for="quantite">Quantité</label>
+          <input type="number" id="quantite" name="quantite" min="1" max="20" value="1" required>
+        </p>
+        <p>
+          Livraison :
+          <label><input type="radio" name="livraison" value="retrait" checked> Retrait à l'atelier</label>
+          <label><input type="radio" name="livraison" value="domicile"> À domicile</label>
+        </p>
+        <p>
+          <label for="message">Message (facultatif)</label>
+          <textarea id="message" name="message" rows="4"></textarea>
+        </p>
+      </fieldset>
+
+      <p><button type="submit">Envoyer la commande</button></p>
+    </form>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Poterie Tiziri - Site fictif réalisé à titre d'exercice.</p>
+  </footer>
+
+</body>
+</html>

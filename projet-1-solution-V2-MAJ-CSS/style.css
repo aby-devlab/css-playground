@@ -1,0 +1,359 @@
+/* ===== Variables ===== */
+:root {
+  --terre: #8b4513;
+  --terre-fonce: #5a2a0a;
+  --argile: #c8702f;
+  --sable: #fbf5ee;
+  --or: #ffd9a0;
+  --ombre: 0 6px 18px rgba(90, 42, 10, 0.18);
+  --ombre-forte: 0 18px 35px rgba(90, 42, 10, 0.35);
+  --transition: 0.35s ease;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  line-height: 1.5;
+  color: #222;
+  background: linear-gradient(180deg, var(--sable), #f1e2d0);
+  min-height: 100vh;
+}
+
+/* ===== En-tête et pied de page ===== */
+header, footer {
+  background: linear-gradient(120deg, var(--terre-fonce), var(--terre), var(--argile), var(--terre));
+  background-size: 300% 300%;
+  animation: degrade 12s ease infinite;
+  color: white;
+  padding: 1rem 2rem;
+}
+
+header {
+  box-shadow: var(--ombre-forte);
+}
+
+footer {
+  margin-top: 2rem;
+  box-shadow: 0 -6px 18px rgba(90, 42, 10, 0.25);
+}
+
+header h1 {
+  margin: 0.3rem 0;
+  font-size: 2.2rem;
+  letter-spacing: 1px;
+  /* reflet brillant sur le titre */
+  background: linear-gradient(100deg, #fff 40%, var(--or) 50%, #fff 60%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: reflet 4s linear infinite;
+}
+
+/* ===== Navigation ===== */
+nav ul {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+nav a {
+  display: inline-block;
+  color: white;
+  text-decoration: none;
+  padding: 0.4rem 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  /* effet verre (gloss) */
+  background: linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0.05));
+  transition: transform var(--transition), box-shadow var(--transition),
+              background var(--transition), color var(--transition);
+}
+
+nav a:hover,
+nav a:focus-visible {
+  background: white;
+  color: var(--terre);
+  transform: translateY(-3px) scale(1.06);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+}
+
+footer a {
+  color: white;
+}
+
+/* ===== Contenu ===== */
+main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 1rem 2rem;
+}
+
+section {
+  background: white;
+  border-radius: 16px;
+  padding: 1rem 1.5rem 1.5rem;
+  margin: 1.5rem 0;
+  box-shadow: var(--ombre);
+  scroll-margin-top: 1rem;
+  animation: apparition 0.8s ease both;
+}
+
+section:nth-of-type(2) { animation-delay: 0.2s; }
+section:nth-of-type(3) { animation-delay: 0.4s; }
+
+h2 {
+  color: var(--terre);
+}
+
+h2::after {
+  content: "";
+  display: block;
+  width: 50px;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--terre), var(--argile));
+  transition: width var(--transition);
+}
+
+section:hover h2::after {
+  width: 130px;
+}
+
+/* ===== Galerie : zoom + brillance ===== */
+.galerie {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+figure {
+  position: relative;
+  margin: 0;
+  width: 250px;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 14px;
+  background: white;
+  box-shadow: var(--ombre);
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+
+figure:hover {
+  transform: translateY(-8px);
+  box-shadow: var(--ombre-forte);
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+  transition: transform 0.6s ease, filter 0.6s ease;
+}
+
+figure:hover img {
+  transform: scale(1.15);
+  filter: saturate(1.25) brightness(1.05);
+}
+
+/* bande lumineuse qui traverse la carte */
+figure::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -90%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,0.55), transparent);
+  transform: skewX(-20deg);
+  pointer-events: none;
+}
+
+figure:hover::after {
+  left: 140%;
+  transition: left 0.8s ease;
+}
+
+figcaption {
+  position: relative;
+  padding: 0.7rem;
+  text-align: center;
+  font-weight: bold;
+  color: var(--terre);
+  background: white;
+  transition: background var(--transition), color var(--transition);
+}
+
+figure:hover figcaption {
+  background: var(--terre);
+  color: white;
+}
+
+/* ===== Tableau ===== */
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: var(--ombre);
+}
+
+caption {
+  margin-bottom: 0.6rem;
+  font-style: italic;
+  color: #6b5a4e;
+}
+
+th, td {
+  border-bottom: 1px solid #ead9c8;
+  padding: 0.75rem;
+  text-align: left;
+}
+
+th {
+  color: white;
+  background: linear-gradient(180deg, var(--argile), var(--terre) 55%, var(--terre-fonce));
+}
+
+tbody tr {
+  transition: background var(--transition), box-shadow var(--transition);
+}
+
+tbody tr:nth-child(even) {
+  background: #fcf7f1;
+}
+
+tbody tr:hover {
+  background: #ffe9cc;
+  box-shadow: inset 5px 0 0 var(--argile);
+}
+
+/* ===== Boutons ===== */
+#tarifs > p a,
+button,
+input[type="submit"],
+input[type="reset"] {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  padding: 0.7rem 1.6rem;
+  border: none;
+  border-radius: 999px;
+  color: white;
+  font: bold 1rem Arial, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  /* aspect brillant */
+  background: linear-gradient(180deg, #e08a45, var(--terre) 55%, var(--terre-fonce));
+  box-shadow: var(--ombre), inset 0 1px 0 rgba(255,255,255,0.45);
+  transition: transform var(--transition), box-shadow var(--transition),
+              filter var(--transition);
+}
+
+#tarifs > p a {
+  animation: pulsation 2.5s infinite;
+}
+
+#tarifs > p a:hover,
+button:hover,
+input[type="submit"]:hover,
+input[type="reset"]:hover {
+  transform: translateY(-3px) scale(1.05);
+  filter: brightness(1.12);
+  box-shadow: var(--ombre-forte);
+}
+
+#tarifs > p a:active,
+button:active,
+input[type="submit"]:active,
+input[type="reset"]:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+/* ===== Formulaire ===== */
+label {
+  display: inline-block;
+  min-width: 140px;
+}
+
+fieldset {
+  margin-bottom: 1rem;
+  border: 1px solid #e2cbb4;
+  border-radius: 14px;
+  padding: 1rem 1.5rem;
+  background: white;
+  box-shadow: var(--ombre);
+}
+
+legend {
+  padding: 0.2rem 0.8rem;
+  border-radius: 999px;
+  background: var(--terre);
+  color: white;
+  font-weight: bold;
+}
+
+input:not([type="radio"]):not([type="checkbox"]):not([type="submit"]):not([type="reset"]),
+select,
+textarea {
+  max-width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #cdb299;
+  border-radius: 8px;
+  font: inherit;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--argile);
+  box-shadow: 0 0 0 4px rgba(200, 112, 47, 0.25);
+}
+
+/* ===== Animations ===== */
+@keyframes degrade {
+  0%, 100% { background-position: 0% 50%; }
+  50%      { background-position: 100% 50%; }
+}
+
+@keyframes reflet {
+  from { background-position: 100% 0; }
+  to   { background-position: -150% 0; }
+}
+
+@keyframes apparition {
+  from { opacity: 0; transform: translateY(30px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulsation {
+  0%   { box-shadow: 0 0 0 0 rgba(200, 112, 47, 0.7); }
+  70%  { box-shadow: 0 0 0 14px rgba(200, 112, 47, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(200, 112, 47, 0); }
+}
+
+/* Accessibilité : moins d'animations si l'utilisateur le demande */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,430 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080b16">
+    <title>CSS Lab — INSFP Imerzoukene Mohamed Arezki</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #080b16;
+            color: #f4f7ff;
+            overflow-x: hidden;
+        }
+
+        /* BANNIÈRE INSTITUTIONNELLE */
+
+        .institution-banner {
+            position: relative;
+            isolation: isolate;
+            overflow: hidden;
+            text-align: center;
+            padding: 38px 20px;
+            margin-bottom: 65px;
+            background:
+                radial-gradient(
+                    ellipse at 50% 0%,
+                    rgba(0, 220, 255, 0.18),
+                    transparent 65%
+                ),
+                linear-gradient(
+                    120deg,
+                    #0c1428,
+                    #11102b,
+                    #0b192b,
+                    #0c1428
+                );
+            background-size: 200% 200%;
+            animation: bannerGradient 10s ease infinite;
+            border-bottom: 1px solid rgba(0, 220, 255, 0.35);
+        }
+
+        .institution-banner::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(
+                90deg,
+                transparent,
+                #00dcff,
+                #a77bff,
+                #00dcff,
+                transparent
+            );
+            animation: neonLine 5s linear infinite;
+        }
+
+        .institution-banner::after {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            width: 300px;
+            height: 300px;
+            top: -220px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #00dcff;
+            opacity: 0.12;
+            filter: blur(90px);
+            border-radius: 50%;
+            animation: haloPulse 4s ease-in-out infinite alternate;
+        }
+
+        .institution-name {
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            margin-bottom: 14px;
+            color: white;
+            text-shadow: 0 0 12px rgba(0, 220, 255, 0.45);
+            animation: fadeUp 0.8s ease both;
+        }
+
+        .training-info {
+            color: #00dcff;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            animation: fadeUp 1s ease both;
+        }
+
+        .module-info {
+            color: #b9c1d4;
+            font-size: 0.88rem;
+            margin-top: 7px;
+            animation: fadeUp 1.2s ease both;
+        }
+
+        /* ANIMATIONS */
+
+        @keyframes bannerGradient {
+            0%, 100% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+        }
+
+        @keyframes neonLine {
+            0% {
+                left: -100%;
+            }
+            100% {
+                left: 100%;
+            }
+        }
+
+        @keyframes haloPulse {
+            from {
+                opacity: 0.08;
+                transform: translateX(-50%) scale(0.8);
+            }
+            to {
+                opacity: 0.22;
+                transform: translateX(-50%) scale(1.3);
+            }
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(15px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* CONTENU PRINCIPAL */
+
+        main {
+            width: min(1000px, 90%);
+            margin: 0 auto;
+            padding-bottom: 70px;
+        }
+
+        .topline {
+            color: #00dcff;
+            font-size: 0.75rem;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            margin-bottom: 18px;
+        }
+
+        h1 {
+            font-size: clamp(3rem, 9vw, 6rem);
+            letter-spacing: -4px;
+            line-height: 1;
+            margin-bottom: 25px;
+            background: linear-gradient(
+                100deg,
+                #fff,
+                #00dcff,
+                #a77bff
+            );
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        .intro {
+            max-width: 650px;
+            color: #aab3c8;
+            font-size: 1.05rem;
+            line-height: 1.8;
+            margin-bottom: 55px;
+        }
+
+        .section-label {
+            color: #78839d;
+            font-size: 0.75rem;
+            letter-spacing: 3px;
+            margin-bottom: 18px;
+        }
+
+        /* CARTE PROJET */
+
+        .project-card {
+            display: block;
+            text-decoration: none;
+            color: inherit;
+            padding: 35px;
+            border: 1px solid rgba(0, 220, 255, 0.2);
+            border-radius: 18px;
+            background: linear-gradient(
+                135deg,
+                rgba(17, 27, 48, 0.95),
+                rgba(19, 15, 42, 0.95)
+            );
+            transition: 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .project-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(
+                90deg,
+                #00dcff,
+                #a77bff
+            );
+            transition: 0.5s ease;
+        }
+
+        .project-card:hover {
+            transform: translateY(-6px);
+            border-color: rgba(0, 220, 255, 0.65);
+            box-shadow: 0 15px 45px rgba(0, 220, 255, 0.08);
+        }
+
+        .project-card:hover::before {
+            left: 0;
+        }
+
+        .project-number {
+            color: #00dcff;
+            font-size: 0.7rem;
+            letter-spacing: 3px;
+            margin-bottom: 18px;
+        }
+
+        .project-card h2 {
+            font-size: 2rem;
+            margin-bottom: 12px;
+        }
+
+        .project-card p {
+            color: #aab3c8;
+            line-height: 1.7;
+            margin-bottom: 25px;
+        }
+
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+        }
+
+        .tag {
+            font-size: 0.72rem;
+            color: #9deeff;
+            border: 1px solid rgba(0, 220, 255, 0.25);
+            background: rgba(0, 220, 255, 0.06);
+            border-radius: 30px;
+            padding: 7px 12px;
+        }
+
+        .open-project {
+            display: inline-block;
+            margin-top: 28px;
+            color: #00dcff;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        /* PIED DE PAGE */
+
+        footer {
+            width: min(1000px, 90%);
+            margin: 0 auto;
+            padding: 25px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            color: #68738b;
+            font-size: 0.75rem;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 600px) {
+            .institution-banner {
+                padding: 25px 12px;
+                margin-bottom: 45px;
+            }
+
+            .institution-name {
+                font-size: 1rem;
+                line-height: 1.5;
+            }
+
+            .training-info {
+                font-size: 0.85rem;
+                line-height: 1.5;
+            }
+
+            .module-info {
+                font-size: 0.78rem;
+                line-height: 1.5;
+            }
+
+            h1 {
+                letter-spacing: -2px;
+            }
+
+            .project-card {
+                padding: 25px;
+            }
+
+            .project-card h2 {
+                font-size: 1.7rem;
+            }
+
+            footer {
+                flex-direction: column;
+            }
+        }
+
+        /* ACCESSIBILITÉ */
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- BANNIÈRE INSTITUTIONNELLE -->
+
+    <header class="institution-banner">
+
+        <div class="institution-name">
+            INSFP Imerzoukene Mohamed Arezki
+        </div>
+
+        <div class="training-info">
+            BTS Développeur Web Full Stack — Groupe 2
+        </div>
+
+        <div class="module-info">
+            Module : Interface Utilisateur Statique et Adaptative
+        </div>
+
+    </header>
+
+    <!-- CONTENU PRINCIPAL -->
+
+    <main>
+
+        <div class="topline">
+            Expérimentations CSS
+        </div>
+
+        <h1>CSS Lab.</h1>
+
+        <p class="intro">
+            Un espace dédié aux expérimentations visuelles, aux animations
+            et aux interfaces créatives réalisées avec les technologies
+            natives du Web.
+        </p>
+
+        <div class="section-label">
+            PROJETS
+        </div>
+
+        <a href="./motion-lab/" class="project-card">
+
+            <div class="project-number">
+                EXPÉRIMENTATION 01
+            </div>
+
+            <h2>Motion Lab</h2>
+
+            <p>
+                Sept effets visuels réalisés uniquement avec HTML et CSS.
+                Explorez les animations, les transitions et les possibilités
+                créatives du CSS.
+            </p>
+
+            <div class="tags">
+                <span class="tag">Animations CSS</span>
+                <span class="tag">Effets visuels</span>
+                <span class="tag">HTML5</span>
+                <span class="tag">Sans JavaScript</span>
+            </div>
+
+            <span class="open-project">
+                Explorer le projet →
+            </span>
+
+        </a>
+
+    </main>
+
+    <!-- PIED DE PAGE -->
+
+    <footer>
+        <span>Enseignant : M. Akli Ben Yaou</span>
+        <span>Réalisé avec HTML et CSS</span>
+    </footer>
+
+</body>
+</html>

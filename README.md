@@ -35,4 +35,4 @@ css-lab/
 
 ---
 
-**aby-devlab** · Experiment. Create. Explore.
+**aby-devlab** · 2026

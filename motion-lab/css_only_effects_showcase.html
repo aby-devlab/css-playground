@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IUSA CSS Lab — Atelier d'effets visuels</title>
+<style>
+:root{--bg:#080b16;--line:rgba(255,255,255,.1);--text:#f5f7ff;--muted:#9ba6c5}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}
+.sidebar{position:fixed;inset:0 auto 0 0;width:255px;padding:27px 17px;background:#0a0e1df2;border-right:1px solid var(--line);z-index:5}
+.brand{display:flex;align-items:center;gap:11px;padding:0 10px 30px}
+.mark{width:35px;height:35px;border-radius:11px;background:linear-gradient(135deg,#7c5cff,#22d3ee 55%,#ff5db1);box-shadow:0 0 28px #8065ff66}
+.brand strong{display:block;font-size:14px;letter-spacing:.12em}.brand small{color:var(--muted);font-size:11px}
+.nav-title{color:#65708f;font-size:10px;letter-spacing:.16em;font-weight:700;padding:10px 12px}
+nav{display:grid;gap:5px}nav a{color:#aeb8d3;text-decoration:none;padding:11px 12px;border-radius:10px;display:flex;gap:12px;font-size:13px}
+nav a:hover{color:white;background:#9684ff24}
+.foot{position:absolute;bottom:25px;padding:10px;color:#697493;font-size:11px;line-height:1.6}
+main{margin-left:255px}.top{height:65px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 5vw;color:var(--muted);font-size:11px;letter-spacing:.08em}
+.hero{padding:70px 7vw 48px}.eyebrow{color:#a99cff;font-size:10px;letter-spacing:.2em;font-weight:700}
+h1{font-size:clamp(38px,6vw,66px);line-height:1.02;letter-spacing:-.055em;margin:17px 0}
+h1 span{color:#a99cff}.hero p{max-width:650px;color:#aab4d0;line-height:1.8;font-size:14px}
+.info{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:25px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#ffffff08}
+.info span{display:block;color:#8e9abb;font-size:9px;letter-spacing:.12em;margin-bottom:7px}.info strong{font-size:12px;line-height:1.5}
+.section{padding:32px 7vw 55px;scroll-margin-top:20px}.section-head{margin-bottom:17px}
+.section h2{font-size:24px;margin:7px 0;letter-spacing:-.03em}.section-head p{font-size:12px;color:var(--muted);margin:0}
+.demo{height:300px;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:18px;isolation:isolate}
+.demo-label{position:absolute;left:25px;bottom:22px;z-index:3;pointer-events:none}.demo-label small{font-size:9px;letter-spacing:.16em;color:#d0caff}.demo-label h3{font-size:21px;margin:7px 0 0}
+.gradient-demo{background:linear-gradient(120deg,#ff6a3d,#e23b91,#674bdb,#1ca9c8);background-size:300% 300%;animation:colors 9s ease infinite}
+@keyframes colors{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.blobs-demo{background:radial-gradient(circle,#1a2444,#090d1d 75%)}
+.forme{position:absolute;width:145px;height:145px;border-radius:50%;animation:float 6s ease-in-out infinite alternate}
+.forme-1{left:15%;top:18%;background:linear-gradient(135deg,#ff4fa3,#7a5cff)}
+.forme-2{left:48%;top:30%;background:linear-gradient(135deg,#21d4fd,#4b62ff);animation-delay:-2s}
+.forme-3{left:75%;top:15%;background:linear-gradient(135deg,#ffc15c,#ff5d8f);animation-delay:-4s}
+@keyframes float{to{transform:translateY(85px) rotate(25deg) scale(1.12)}}
+.pulse-demo{background:#0c1429;display:grid;place-items:center}
+.orbe{width:130px;height:130px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#a6a0ff 18%,#654dff 60%,#25226d);box-shadow:0 0 45px #775dff99;animation:pulse 2s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(1.45);opacity:.65;box-shadow:0 0 90px #775dff}}
+.aurora-demo{background:linear-gradient(145deg,#061326,#10143a,#071b27)}
+.aurore{position:absolute;width:120%;height:90%;left:-10%;top:-20%;background:conic-gradient(from 180deg,transparent,#23d5e8aa,#7d55ffaa,#e65bb477,transparent);filter:blur(45px);animation:aurora 9s ease-in-out infinite alternate}
+@keyframes aurora{to{transform:translate(5%,22%) rotate(18deg) scale(1.2)}}
+.rotate-demo{background:radial-gradient(circle,#25315b,#090d1d);display:grid;place-items:center;perspective:700px}
+.carte-3d{display:grid;place-items:center;width:170px;height:110px;border:1px solid #ffffff66;border-radius:18px;background:linear-gradient(135deg,#745cff,#16c6d9);font-weight:800;letter-spacing:.15em;animation:turn 4s ease-in-out infinite alternate}
+@keyframes turn{to{transform:rotateY(35deg) rotateX(18deg)}}
+.waves-demo{background:#071b2a}.vague,.vague:after{position:absolute;width:150%;height:160%;left:-25%;top:15%;border-radius:42%;background:linear-gradient(90deg,#13c8c855,#5a58ff88,#f15aa655);filter:blur(24px);animation:wave 12s linear infinite}
+.vague:after{content:"";opacity:.5;animation-duration:17s;animation-direction:reverse}
+@keyframes wave{to{transform:rotate(360deg) translateY(-5%)}}
+.glow-demo{background:#090d20;display:grid;place-items:center}
+.texte-neon{color:#fff;font-size:clamp(28px,5vw,54px);letter-spacing:.16em;text-shadow:0 0 8px #fff,0 0 20px #8b5cff,0 0 42px #8b5cff;animation:glow 2s ease-in-out infinite alternate}
+@keyframes glow{from{opacity:.75;text-shadow:0 0 5px #fff,0 0 15px #8b5cff}to{opacity:1;text-shadow:0 0 12px #fff,0 0 35px #8b5cff,0 0 60px #8b5cff}}
+.source{margin-top:12px;border:1px solid var(--line);border-radius:11px;background:#0b1020;overflow:hidden}
+.source summary{cursor:pointer;padding:13px 15px;color:#c9c1ff;font-size:12px;font-weight:700;list-style:none}
+.source summary:before{content:"＋";margin-right:9px;color:#a99cff}.source[open] summary:before{content:"−"}
+pre{margin:0;padding:16px;overflow:auto;border-top:1px solid var(--line);color:#d5defa;font-size:11px;line-height:1.65;tab-size:2}code{font-family:Consolas,monospace;white-space:pre}
+.note{font-size:11px;color:#8994b3;line-height:1.6;margin-top:12px}
+footer{border-top:1px solid var(--line);margin:0 7vw;padding:24px 0 35px;color:#707b9a;font-size:11px}
+@media(max-width:800px){.sidebar{width:68px;padding:18px 7px}.brand{justify-content:center;padding:0 0 25px}.brand-text,.nav-title,.nav-text,.foot{display:none}nav a{justify-content:center;padding:13px 4px;font-size:16px}main{margin-left:68px}.hero,.section{padding-left:20px;padding-right:20px}.info{grid-template-columns:1fr}.demo{height:270px}.top{padding:0 18px}}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand"><div class="mark"></div><div class="brand-text"><strong>IUSA CSS LAB</strong><small>Atelier d'effets visuels</small></div></div>
+  <div class="nav-title">NAVIGATION</div>
+  <nav>
+    <a href="#intro">⌂ <span class="nav-text">Présentation</span></a>
+    <a href="#gradient">◉ <span class="nav-text">Dégradé animé</span></a>
+    <a href="#blobs">◉ <span class="nav-text">Formes flottantes</span></a>
+    <a href="#pulse">◉ <span class="nav-text">Effet de pulsation</span></a>
+    <a href="#aurora">◉ <span class="nav-text">Aurora lumineuse</span></a>
+    <a href="#rotate">◉ <span class="nav-text">Rotation 3D</span></a>
+    <a href="#waves">◉ <span class="nav-text">Vagues liquides</span></a>
+    <a href="#glow">◉ <span class="nav-text">Texte lumineux</span></a>
+  </nav>
+  <div class="foot">Un atelier de découverte des animations réalisées uniquement avec HTML et CSS.</div>
+</aside>
+<main>
+<header class="top">ATELIER PÉDAGOGIQUE <span>HTML + CSS UNIQUEMENT</span></header>
+<section class="hero" id="intro">
+  <div class="eyebrow">INTERFACES WEB / EFFETS VISUELS</div>
+  <h1>Des effets vivants,<br><span>avec CSS.</span></h1>
+  <p>Découvrez sept effets visuels réalisés avec HTML et CSS. Chaque démonstration présente son principe et propose un volet permettant de consulter le code source correspondant.</p>
+  <div class="info">
+    <div><span>ENSEIGNANT</span><strong>M. A. Ben Yaou</strong></div>
+    <div><span>ÉTABLISSEMENT</span><strong>INSFP Imerzoukene Arezki</strong></div>
+    <div><span>MODULE</span><strong>Interface utilisateur statique et adaptive</strong></div>
+  </div>
+</section>
+
+<section class="section" id="gradient">
+  <div class="section-head">
+    <div class="eyebrow">01 / EFFET CSS</div>
+    <h2>Dégradé animé</h2>
+    <p>Un dégradé multicolore se déplace lentement dans la zone.</p>
+  </div>
+  <div class="demo gradient-demo">
+  <div class="demo-label"><small>EFFET 01</small><h3>Dégradé animé</h3></div>
+</div>
+  <div class="note">Principe : cet effet est produit avec des propriétés CSS et des règles @keyframes.</div>
+  <details class="source">
+    <summary>Afficher le code source HTML et CSS</summary>
+    <pre><code>.gradient-demo {
+  background: linear-gradient(120deg,
+    #ff6a3d, #e23b91, #674bdb, #1ca9c8);
+  background-size: 300% 300%;
+  animation: couleurs 9s ease infinite;
+}
+
+@keyframes couleurs {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}</code></pre>
+  </details>
+</section>
+
+<section class="section" id="blobs">
+  <div class="section-head">
+    <div class="eyebrow">02 / EFFET CSS</div>
+    <h2>Formes flottantes</h2>
+    <p>Des cercles colorés montent et descendent en continu.</p>
+  </div>
+  <div class="demo blobs-demo">
+  <div class="forme forme-1"></div>
+  <div class="forme forme-2"></div>
+  <div class="forme forme-3"></div>
+  <div class="demo-label"><small>EFFET 02</small><h3>Formes flottantes</h3></div>
+</div>
+  <div class="note">Principe : cet effet est produit avec des propriétés CSS et des règles @keyframes.</div>
+  <details class="source">
+    <summary>Afficher le code source HTML et CSS</summary>
+    <pre><code>.forme {
+  position: absolute;
+  width: 145px;
+  height: 145px;
+  border-radius: 50%;
+  animation: flotter 6s ease-in-out infinite alternate;
+}
+.forme-1 {
+  left: 15%; top: 18%;
+  background: linear-gradient(135deg, #ff4fa3, #7a5cff);
+}
+.forme-2 {
+  left: 48%; top: 30%;
+  background: linear-gradient(135deg, #21d4fd, #4b62ff);
+  animation-delay: -2s;
+}
+.forme-3 {
+  left: 75%; top: 15%;
+  background: linear-gradient(135deg, #ffc15c, #ff5d8f);
+  animation-delay: -4s;
+}
+@keyframes flotter {
+  to { transform: translateY(85px) rotate(25deg) scale(1.12); }
+}</code></pre>
+  </details>
+</section>
+
+<section class="section" id="pulse">
+  <div class="section-head">
+    <div class="eyebrow">03 / EFFET CSS</div>
+    <h2>Effet de pulsation</h2>
+    <p>Un élément grandit et rétrécit comme un cœur qui bat.</p>
+  </div>
+  <div class="demo pulse-demo">
+  <div class="orbe"></div>
+  <div class="demo-label"><small>EFFET 03</small><h3>Pulsation</h3></div>
+</div>
+  <div class="note">Principe : cet effet est produit avec des propriétés CSS et des règles @keyframes.</div>
+  <details class="source">
+    <summary>Afficher le code source HTML et CSS</summary>
+    <pre><code>.orbe {
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%,
+    #fff, #a6a0ff 18%, #654dff 60%, #25226d);
+  box-shadow: 0 0 45px #775dff99;
+  animation: pulsation 2s ease-in-out infinite alternate;
+}
+@keyframes pulsation {
+  to {
+    transform: scale(1.45);
+    opacity: .65;
+    box-shadow: 0 0 90px #775dff;
+  }
+}</code></pre>
+  </details>
+</section>
+
+<section class="section" id="aurora">
+  <div class="section-head">
+    <div class="eyebrow">04 / EFFET CSS</div>
+    <h2>Aurora lumineuse</h2>
+    <p>Des voiles colorés dérivent dans un fond sombre.</p>
+  </div>
+  <div class="demo aurora-demo">
+  <div class="aurore"></div>
+  <div class="demo-label"><small>EFFET 04</small><h3>Aurore lumineuse</h3></div>
+</div>
+  <div class="note">Principe : cet effet est produit avec des propriétés CSS et des règles @keyframes.</div>
+  <details class="source">
+    <summary>Afficher le code source HTML et CSS</summary>
+    <pre><code>.aurora-demo {
+  background: linear-gradient(145deg, #061326, #10143a, #071b27);
+  overflow: hidden;
+}
+.aurore {
+  position: absolute;
+  width: 120%;
+  height: 90%;
+  left: -10%; top: -20%;
+  background: conic-gradient(from 180deg,
+    transparent, #23d5e8aa, #7d55ffaa,
+    #e65bb477, transparent);
+  filter: blur(45px);
+  animation: aurore 9s ease-in-out infinite alternate;
+}
+@keyframes aurore {
+  to { transform: translate(5%, 22%) rotate(18deg) scale(1.2); }
+}</code></pre>
+  </details>
+</section>
+
+<section class="section" id="rotate">
+  <div class="section-head">
+    <div class="eyebrow">05 / EFFET CSS</div>
+    <h2>Rotation 3D</h2>
+    <p>Une carte tourne doucement sur son axe horizontal.</p>
+  </div>
+  <div class="demo rotate-demo">
+  <div class="carte-3d">CSS 3D</div>
+  <div class="demo-label"><small>EFFET 05</small><h3>Rotation 3D</h3></div>
+</div>
+  <div class="note">Principe : cet effet est produit avec des propriétés CSS et des règles @keyframes.</div>
+  <details class="source">
+    <summary>Afficher le code source HTML et CSS</summary>
+    <pre><code>.rotate-demo {
+  display: grid;
+  place-items: center;
+  perspective: 700px;
+}
+.carte-3d {
+  display: grid;
+  place-items: center;
+  width: 170px; height: 110px;
+  border: 1px solid #ffffff66;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #745cff, #16c6d9);
+  font-weight: 800;
+  letter-spacing: .15em;
+  animation: rotation-3d 4s ease-in-out infinite alternate;
+}
+@keyframes rotation-3d {
+  to { transform: rotateY(35deg) rotateX(18deg); }
+}</code></pre>
+  </details>
+</section>
+
+<section class="section" id="waves">
+  <div class="section-head">
+    <div class="eyebrow">06 / EFFET CSS</div>
+    <h2>Vagues liquides</h2>
+    <p>Des couches floutées tournent pour créer un mouvement fluide.</p>
+  </div>
+  <div class="demo waves-demo">
+  <div class="vague"></div>
+  <div class="demo-label"><small>EFFET 06</small><h3>Vagues liquides</h3></div>
+</div>
+  <div class="note">Principe : cet effet est produit avec des propriétés CSS et des règles @keyframes.</div>
+  <details class="source">
+    <summary>Afficher le code source HTML et CSS</summary>
+    <pre><code>.waves-demo { overflow: hidden; background: #071b2a; }
+.vague, .vague::after {
+  position: absolute;
+  width: 150%; height: 160%;
+  left: -25%; top: 15%;
+  border-radius: 42%;
+  background: linear-gradient(90deg,
+    #13c8c855, #5a58ff88, #f15aa655);
+  filter: blur(24px);
+  animation: vague 12s linear infinite;
+}
+.vague::after {
+  content: &quot;&quot;;
+  opacity: .5;
+  animation-duration: 17s;
+  animation-direction: reverse;
+}
+@keyframes vague {
+  to { transform: rotate(360deg) translateY(-5%); }
+}</code></pre>
+  </details>
+</section>
+
+<section class="section" id="glow">
+  <div class="section-head">
+    <div class="eyebrow">07 / EFFET CSS</div>
+    <h2>Texte lumineux</h2>
+    <p>Un titre scintille grâce à une ombre portée animée.</p>
+  </div>
+  <div class="demo glow-demo">
+  <h3 class="texte-neon">LUMIÈRE</h3>
+  <div class="demo-label"><small>EFFET 07</small><h3>Texte lumineux</h3></div>
+</div>
+  <div class="note">Principe : cet effet est produit avec des propriétés CSS et des règles @keyframes.</div>
+  <details class="source">
+    <summary>Afficher le code source HTML et CSS</summary>
+    <pre><code>.texte-neon {
+  color: #fff;
+  font-size: clamp(28px, 5vw, 54px);
+  letter-spacing: .16em;
+  text-shadow: 0 0 8px #fff,
+    0 0 20px #8b5cff,
+    0 0 42px #8b5cff;
+  animation: scintiller 2s ease-in-out infinite alternate;
+}
+@keyframes scintiller {
+  from { opacity: .75; text-shadow: 0 0 5px #fff, 0 0 15px #8b5cff; }
+  to { opacity: 1; text-shadow: 0 0 12px #fff, 0 0 35px #8b5cff, 0 0 60px #8b5cff; }
+}</code></pre>
+  </details>
+</section>
+
+<footer>© A. Ben Yaou. All rights reserved.</footer>
+</main>
+</body>
+</html>

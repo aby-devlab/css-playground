@@ -1,0 +1,1187 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snowfall — Apprendre HTML & CSS</title>
+
+<style>
+
+/* =========================================
+   01. BASE DU DOCUMENT
+========================================= */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: #080f1d;
+  color: #e9f4ff;
+  font-family: Arial, sans-serif;
+  line-height: 1.7;
+}
+
+/* =========================================
+   02. PREMIERE SECTION : DEMONSTRATION
+========================================= */
+
+.hero {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+
+  background:
+    radial-gradient(ellipse at 50% 100%, #244c72 0%, transparent 55%),
+    linear-gradient(180deg, #050b1b, #10243b 60%, #1d3b55);
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* ETOILES */
+
+.stars {
+  position: absolute;
+  inset: 0;
+
+  background-image:
+    radial-gradient(2px 2px at 10% 20%, white, transparent),
+    radial-gradient(2px 2px at 35% 40%, white, transparent),
+    radial-gradient(2px 2px at 70% 15%, white, transparent),
+    radial-gradient(2px 2px at 85% 45%, white, transparent),
+    radial-gradient(2px 2px at 55% 65%, white, transparent),
+    radial-gradient(2px 2px at 20% 75%, white, transparent);
+
+  background-size: 250px 250px;
+  animation: twinkle 4s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+  from { opacity: .3; }
+  to { opacity: 1; }
+}
+
+/* LUNE */
+
+.moon {
+  position: absolute;
+  top: 12%;
+  right: 15%;
+
+  width: 90px;
+  height: 90px;
+
+  border-radius: 50%;
+  background: #eaf6ff;
+
+  box-shadow:
+    0 0 30px #c4eaff,
+    0 0 80px #a8dfff55;
+}
+
+/* NEIGE */
+
+.snow {
+  position: absolute;
+  inset: -100px 0 0 0;
+  pointer-events: none;
+}
+
+.snow span {
+  position: absolute;
+  top: -30px;
+
+  color: white;
+  user-select: none;
+
+  text-shadow:
+    0 0 5px white,
+    0 0 12px #bdeaff;
+
+  animation: snowfall linear infinite;
+}
+
+/* MOUVEMENT DES FLOCONS */
+
+@keyframes snowfall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+  }
+
+  50% {
+    transform: translate3d(35px, 50vh, 0) rotate(180deg);
+  }
+
+  100% {
+    transform: translate3d(-20px, 110vh, 0) rotate(360deg);
+  }
+}
+
+/* POSITIONS ET VITESSES */
+
+.snow span:nth-child(1) {
+  left: 5%;
+  font-size: 12px;
+  animation-duration: 9s;
+}
+
+.snow span:nth-child(2) {
+  left: 15%;
+  font-size: 20px;
+  animation-duration: 13s;
+  animation-delay: -5s;
+}
+
+.snow span:nth-child(3) {
+  left: 25%;
+  font-size: 9px;
+  animation-duration: 8s;
+  animation-delay: -2s;
+}
+
+.snow span:nth-child(4) {
+  left: 35%;
+  font-size: 17px;
+  animation-duration: 12s;
+  animation-delay: -7s;
+}
+
+.snow span:nth-child(5) {
+  left: 45%;
+  font-size: 13px;
+  animation-duration: 10s;
+  animation-delay: -3s;
+}
+
+.snow span:nth-child(6) {
+  left: 55%;
+  font-size: 22px;
+  animation-duration: 15s;
+  animation-delay: -9s;
+}
+
+.snow span:nth-child(7) {
+  left: 65%;
+  font-size: 10px;
+  animation-duration: 8s;
+  animation-delay: -4s;
+}
+
+.snow span:nth-child(8) {
+  left: 75%;
+  font-size: 16px;
+  animation-duration: 11s;
+  animation-delay: -6s;
+}
+
+.snow span:nth-child(9) {
+  left: 85%;
+  font-size: 12px;
+  animation-duration: 9s;
+  animation-delay: -1s;
+}
+
+.snow span:nth-child(10) {
+  left: 95%;
+  font-size: 19px;
+  animation-duration: 14s;
+  animation-delay: -8s;
+}
+
+/* HORIZON */
+
+.horizon {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 20%;
+
+  background:
+    linear-gradient(transparent, #eaf7ff12),
+    linear-gradient(180deg, transparent, #d8f0ff22);
+}
+
+/* TITRE */
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+
+  min-height: 100vh;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+
+  text-align: center;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(35px, 7vw, 75px);
+  letter-spacing: 10px;
+  font-weight: 300;
+
+  text-shadow: 0 0 25px #a9e5ff;
+}
+
+.hero p {
+  margin-top: 20px;
+  color: #c7e5f5;
+  letter-spacing: 5px;
+  font-size: 12px;
+}
+
+.scroll-link {
+  margin-top: 45px;
+  color: #c4eaff;
+  text-decoration: none;
+  font-size: 12px;
+  letter-spacing: 3px;
+  border: 1px solid #a9e5ff55;
+  padding: 12px 22px;
+  border-radius: 30px;
+  transition: .3s;
+}
+
+.scroll-link:hover {
+  background: #a9e5ff22;
+  box-shadow: 0 0 20px #a9e5ff55;
+}
+
+/* =========================================
+   03. SECTION PEDAGOGIQUE
+========================================= */
+
+.tutorial {
+  max-width: 1100px;
+  margin: auto;
+  padding: 90px 25px;
+}
+
+.eyebrow {
+  color: #68dfff;
+  font-size: 11px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+
+.section-title {
+  font-size: clamp(28px, 5vw, 42px);
+  line-height: 1.2;
+  margin: 12px 0 20px;
+}
+
+.intro {
+  max-width: 750px;
+  color: #aabbd2;
+  font-size: 16px;
+}
+
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, #4fdfff66, transparent);
+  margin: 65px 0;
+}
+
+/* ETAPES */
+
+.step {
+  margin: 55px 0;
+}
+
+.step-number {
+  display: inline-block;
+  color: #63e9ff;
+  font-size: 12px;
+  letter-spacing: 3px;
+  margin-bottom: 10px;
+}
+
+.step h3 {
+  font-size: 23px;
+  margin: 0 0 12px;
+}
+
+.step p {
+  color: #aabbd2;
+  max-width: 780px;
+}
+
+/* BLOCS DE CODE */
+
+pre {
+  background: #0d1729;
+  border: 1px solid #263b59;
+  border-radius: 10px;
+  padding: 22px;
+  overflow-x: auto;
+  color: #a9e9ff;
+  font-size: 13px;
+  line-height: 1.8;
+  margin-top: 20px;
+}
+
+code {
+  font-family: Consolas, monospace;
+}
+
+.inline-code {
+  color: #80eaff;
+  background: #17304b;
+  padding: 3px 7px;
+  border-radius: 4px;
+  font-family: Consolas, monospace;
+  font-size: 13px;
+}
+
+/* EXPLICATIONS */
+
+.explanation {
+  background: #111f34;
+  border-left: 3px solid #54dfff;
+  padding: 18px 22px;
+  margin-top: 20px;
+  border-radius: 0 8px 8px 0;
+  color: #b9cce0;
+  font-size: 14px;
+}
+
+.explanation strong {
+  color: #72eaff;
+}
+
+/* VISUALISATIONS */
+
+.demo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 18px;
+  margin-top: 25px;
+}
+
+.demo-card {
+  background: #101c30;
+  border: 1px solid #263b59;
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+}
+
+.demo-card h4 {
+  margin: 0 0 15px;
+  color: #b9eaff;
+}
+
+.demo-card p {
+  font-size: 12px;
+  color: #92a9c4;
+}
+
+.demo-visual {
+  height: 120px;
+  border-radius: 8px;
+  background: #071426;
+  display: grid;
+  place-items: center;
+  margin-bottom: 15px;
+}
+
+/* DEMO FLOCON */
+
+.demo-flake {
+  color: white;
+  font-size: 42px;
+  text-shadow: 0 0 20px #65dfff;
+  animation: demo-fall 3s ease-in-out infinite alternate;
+}
+
+@keyframes demo-fall {
+  from { transform: translateY(-25px) rotate(0deg); }
+  to { transform: translateY(25px) rotate(180deg); }
+}
+
+/* DEMO LUNE */
+
+.demo-moon {
+  width: 50px;
+  height: 50px;
+  background: #eaf6ff;
+  border-radius: 50%;
+  box-shadow: 0 0 30px #a9e5ff;
+}
+
+/* DEMO ETOILES */
+
+.demo-stars {
+  width: 100%;
+  height: 100%;
+  background-image:
+    radial-gradient(2px 2px at 20% 20%, white, transparent),
+    radial-gradient(2px 2px at 70% 40%, white, transparent),
+    radial-gradient(2px 2px at 40% 80%, white, transparent);
+  background-size: 80px 80px;
+}
+
+/* TABLEAU */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 25px;
+  font-size: 14px;
+}
+
+th, td {
+  padding: 14px;
+  border-bottom: 1px solid #263b59;
+  text-align: left;
+}
+
+th {
+  color: #72eaff;
+  background: #112139;
+}
+
+td {
+  color: #b7c9df;
+}
+
+/* CONCLUSION */
+
+.conclusion {
+  text-align: center;
+  padding: 45px 25px;
+  background: linear-gradient(120deg, #101e35, #172b45);
+  border: 1px solid #294362;
+  border-radius: 15px;
+  margin-top: 70px;
+}
+
+.conclusion h3 {
+  color: #75eaff;
+  font-size: 24px;
+}
+
+.conclusion p {
+  color: #b5c9df;
+  max-width: 650px;
+  margin: auto;
+}
+
+/* FOOTER */
+
+footer {
+  text-align: center;
+  padding: 30px;
+  color: #647e9c;
+  font-size: 11px;
+  letter-spacing: 2px;
+  border-top: 1px solid #1d3048;
+}
+
+/* RESPONSIVE */
+
+@media(max-width: 600px) {
+  .tutorial {
+    padding: 60px 18px;
+  }
+
+  .hero h1 {
+    letter-spacing: 5px;
+  }
+
+  pre {
+    font-size: 11px;
+    padding: 15px;
+  }
+
+  th, td {
+    padding: 10px 7px;
+    font-size: 12px;
+  }
+}
+
+/* ACCESSIBILITE */
+
+@media(prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- =====================================
+     PARTIE 1 : DEMONSTRATION
+===================================== -->
+
+<section class="hero" id="accueil">
+
+  <div class="sky">
+
+    <div class="stars"></div>
+
+    <div class="moon"></div>
+
+    <div class="snow">
+      <span>❄</span>
+      <span>❅</span>
+      <span>❄</span>
+      <span>❆</span>
+      <span>❅</span>
+      <span>❄</span>
+      <span>❆</span>
+      <span>❄</span>
+      <span>❅</span>
+      <span>❄</span>
+    </div>
+
+    <div class="horizon"></div>
+
+  </div>
+
+  <main class="hero-content">
+
+    <h1>SNOWFALL</h1>
+
+    <p>WINTER DREAMS · SILENT NIGHT</p>
+
+    <a href="#cours" class="scroll-link">
+      COMMENT EST-CE POSSIBLE ? ↓
+    </a>
+
+  </main>
+
+</section>
+
+
+<!-- =====================================
+     PARTIE 2 : EXPLICATIONS
+===================================== -->
+
+<section class="tutorial" id="cours">
+
+  <span class="eyebrow">HTML & CSS · APPRENDRE EN PRATIQUANT</span>
+
+  <h2 class="section-title">
+    Mais comment arrive-t-on à faire ça avec seulement HTML et CSS ?
+  </h2>
+
+  <p class="intro">
+    À première vue, cette animation semble complexe.
+    Pourtant, elle repose sur des éléments très simples :
+    quelques balises HTML, des propriétés CSS et des animations.
+    Découvrons ensemble comment chaque élément contribue au résultat final.
+  </p>
+
+  <div class="divider"></div>
+
+
+  <!-- ETAPE 01 -->
+
+  <article class="step">
+
+    <span class="step-number">01 — STRUCTURE HTML</span>
+
+    <h3>Tout commence par des conteneurs</h3>
+
+    <p>
+      HTML sert à organiser les éléments de notre page.
+      Nous créons une section pour le ciel, puis des éléments
+      distincts pour les étoiles, la lune et la neige.
+    </p>
+
+<pre><code>&lt;section class="hero"&gt;
+
+  &lt;div class="sky"&gt;
+
+    &lt;div class="stars"&gt;&lt;/div&gt;
+
+    &lt;div class="moon"&gt;&lt;/div&gt;
+
+    &lt;div class="snow"&gt;
+      &lt;span&gt;❄&lt;/span&gt;
+      &lt;span&gt;❅&lt;/span&gt;
+      &lt;span&gt;❆&lt;/span&gt;
+    &lt;/div&gt;
+
+  &lt;/div&gt;
+
+&lt;/section&gt;</code></pre>
+
+    <div class="explanation">
+      <strong>À retenir :</strong>
+      HTML ne dessine pas directement le paysage.
+      Il crée les éléments que CSS va ensuite habiller et animer.
+    </div>
+
+  </article>
+
+
+  <!-- ETAPE 02 -->
+
+  <article class="step">
+
+    <span class="step-number">02 — LE FOND</span>
+
+    <h3>Créer un ciel nocturne</h3>
+
+    <p>
+      La propriété <span class="inline-code">background</span>
+      permet de définir l'arrière-plan.
+      Ici, nous utilisons deux dégradés superposés :
+      un dégradé radial et un dégradé linéaire.
+    </p>
+
+<pre><code>.hero {
+  background:
+    radial-gradient(
+      ellipse at 50% 100%,
+      #244c72 0%,
+      transparent 55%
+    ),
+    linear-gradient(
+      180deg,
+      #050b1b,
+      #10243b 60%,
+      #1d3b55
+    );
+}</code></pre>
+
+    <div class="explanation">
+      <strong>Pourquoi deux dégradés ?</strong><br><br>
+      <strong>radial-gradient()</strong> crée une transition
+      de couleurs à partir d'un point central ou d'une zone.<br><br>
+      <strong>linear-gradient()</strong> crée une transition
+      progressive dans une direction donnée.<br><br>
+      En les combinant, on obtient un ciel plus profond et naturel.
+    </div>
+
+  </article>
+
+
+  <!-- ETAPE 03 -->
+
+  <article class="step">
+
+    <span class="step-number">03 — LA LUNE</span>
+
+    <h3>Un simple cercle lumineux</h3>
+
+    <p>
+      Pas besoin d'une image pour dessiner une lune.
+      Un simple élément HTML avec une largeur, une hauteur
+      et un rayon de bordure suffit.
+    </p>
+
+    <div class="demo-grid">
+
+      <div class="demo-card">
+        <h4>Résultat</h4>
+        <div class="demo-visual">
+          <div class="demo-moon"></div>
+        </div>
+        <p>Un cercle avec un halo lumineux.</p>
+      </div>
+
+    </div>
+
+<pre><code>.moon {
+  width: 90px;
+  height: 90px;
+
+  border-radius: 50%;
+
+  background: #eaf6ff;
+
+  box-shadow:
+    0 0 30px #c4eaff,
+    0 0 80px #a8dfff55;
+}</code></pre>
+
+    <div class="explanation">
+      <strong>Les trois propriétés essentielles :</strong><br><br>
+      <strong>width / height :</strong> définissent les dimensions.<br>
+      <strong>border-radius: 50% :</strong> transforme le carré en cercle.<br>
+      <strong>box-shadow :</strong> ajoute un halo lumineux autour de la lune.
+    </div>
+
+  </article>
+
+
+  <!-- ETAPE 04 -->
+
+  <article class="step">
+
+    <span class="step-number">04 — LES ETOILES</span>
+
+    <h3>Dessiner sans utiliser d'images</h3>
+
+    <p>
+      CSS possède une propriété très intéressante :
+      <span class="inline-code">radial-gradient()</span>.
+      Elle peut également servir à créer de minuscules points lumineux.
+    </p>
+
+    <div class="demo-grid">
+
+      <div class="demo-card">
+        <h4>Un ciel étoilé</h4>
+        <div class="demo-visual">
+          <div class="demo-stars"></div>
+        </div>
+        <p>Plusieurs petits points répartis dans l'espace.</p>
+      </div>
+
+    </div>
+
+<pre><code>.stars {
+  background-image:
+    radial-gradient(
+      2px 2px at 10% 20%,
+      white,
+      transparent
+    ),
+    radial-gradient(
+      2px 2px at 70% 15%,
+      white,
+      transparent
+    );
+
+  background-size: 250px 250px;
+}</code></pre>
+
+    <div class="explanation">
+      <strong>Comment ça marche ?</strong><br><br>
+      Chaque radial-gradient dessine un petit point.
+      La position <strong>at 10% 20%</strong> détermine
+      son emplacement dans le motif.<br><br>
+      Plusieurs dégradés peuvent être superposés
+      pour créer une constellation d'étoiles.
+    </div>
+
+  </article>
+
+
+  <!-- ETAPE 05 -->
+
+  <article class="step">
+
+    <span class="step-number">05 — LES FLOCONS</span>
+
+    <h3>Créer les éléments de neige</h3>
+
+    <p>
+      Pour les flocons, nous utilisons des balises
+      <span class="inline-code">&lt;span&gt;</span>.
+      Chaque balise contient simplement un caractère Unicode
+      représentant un flocon de neige.
+    </p>
+
+<pre><code>&lt;div class="snow"&gt;
+  &lt;span&gt;❄&lt;/span&gt;
+  &lt;span&gt;❅&lt;/span&gt;
+  &lt;span&gt;❆&lt;/span&gt;
+  &lt;span&gt;❄&lt;/span&gt;
+&lt;/div&gt;</code></pre>
+
+    <p>
+      Ensuite, CSS positionne chaque flocon et lui donne
+      une taille et une apparence lumineuse.
+    </p>
+
+<pre><code>.snow span {
+  position: absolute;
+  top: -30px;
+
+  color: white;
+  font-size: 18px;
+
+  text-shadow:
+    0 0 5px white,
+    0 0 12px #bdeaff;
+}</code></pre>
+
+    <div class="explanation">
+      <strong>Pourquoi utiliser plusieurs span ?</strong><br><br>
+      Chaque flocon est un élément indépendant.
+      Nous pouvons donc modifier sa position, sa taille,
+      sa vitesse et son délai d'animation sans affecter les autres.
+    </div>
+
+  </article>
+
+
+  <!-- ETAPE 06 -->
+
+  <article class="step">
+
+    <span class="step-number">06 — LES ANIMATIONS</span>
+
+    <h3>Faire tomber les flocons</h3>
+
+    <p>
+      C'est ici que la magie opère.
+      La règle <span class="inline-code">@keyframes</span>
+      permet de définir les différentes étapes d'un mouvement.
+    </p>
+
+    <div class="demo-grid">
+
+      <div class="demo-card">
+        <h4>Animation CSS</h4>
+        <div class="demo-visual">
+          <div class="demo-flake">❄</div>
+        </div>
+        <p>Le flocon descend et tourne continuellement.</p>
+      </div>
+
+    </div>
+
+<pre><code>@keyframes snowfall {
+
+  0% {
+    transform:
+      translate3d(0, -10vh, 0)
+      rotate(0deg);
+  }
+
+  50% {
+    transform:
+      translate3d(35px, 50vh, 0)
+      rotate(180deg);
+  }
+
+  100% {
+    transform:
+      translate3d(-20px, 110vh, 0)
+      rotate(360deg);
+  }
+
+}</code></pre>
+
+    <div class="explanation">
+      <strong>Décomposons le mouvement :</strong><br><br>
+      <strong>0 % :</strong> le flocon commence au-dessus de l'écran.<br>
+      <strong>50 % :</strong> il descend et se déplace légèrement vers la droite.<br>
+      <strong>100 % :</strong> il termine sa chute en se déplaçant vers la gauche.<br><br>
+      <strong>translate3d()</strong> gère le déplacement.<br>
+      <strong>rotate()</strong> fait tourner le flocon.
+    </div>
+
+  </article>
+
+
+  <!-- ETAPE 07 -->
+
+  <article class="step">
+
+    <span class="step-number">07 — VITESSE ET DELAIS</span>
+
+    <h3>Donner un comportement différent à chaque flocon</h3>
+
+    <p>
+      Si tous les flocons tombent à la même vitesse,
+      l'animation semble artificielle.
+      Nous utilisons donc des durées et des délais différents.
+    </p>
+
+<pre><code>.snow span:nth-child(1) {
+  left: 5%;
+  font-size: 12px;
+  animation-duration: 9s;
+}
+
+.snow span:nth-child(2) {
+  left: 15%;
+  font-size: 20px;
+  animation-duration: 13s;
+  animation-delay: -5s;
+}
+
+.snow span:nth-child(3) {
+  left: 25%;
+  font-size: 9px;
+  animation-duration: 8s;
+}</code></pre>
+
+    <div class="explanation">
+      <strong>Découvrons les propriétés :</strong><br><br>
+      <strong>nth-child()</strong> sélectionne un élément
+      selon sa position parmi ses frères.<br><br>
+      <strong>left</strong> détermine sa position horizontale.<br>
+      <strong>font-size</strong> définit sa taille.<br>
+      <strong>animation-duration</strong> définit la durée de l'animation.<br>
+      <strong>animation-delay</strong> décale son démarrage.<br><br>
+      Un délai négatif permet de commencer l'animation
+      comme si elle était déjà en cours.
+    </div>
+
+  </article>
+
+
+  <!-- ETAPE 08 -->
+
+  <article class="step">
+
+    <span class="step-number">08 — SUPERPOSITION</span>
+
+    <h3>Organiser les différents éléments</h3>
+
+    <p>
+      Notre paysage contient plusieurs couches :
+      le ciel, les étoiles, la lune, les flocons et le texte.
+      CSS permet de contrôler leur ordre d'affichage.
+    </p>
+
+<pre><code>.hero {
+  position: relative;
+  overflow: hidden;
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+}
+
+.stars {
+  position: absolute;
+  inset: 0;
+}
+
+.moon {
+  position: absolute;
+  top: 12%;
+  right: 15%;
+}
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+}</code></pre>
+
+    <div class="explanation">
+      <strong>Quelques notions importantes :</strong><br><br>
+      <strong>position: relative</strong> établit un contexte
+      de positionnement pour les éléments enfants.<br><br>
+      <strong>position: absolute</strong> permet de placer
+      un élément précisément dans son conteneur.<br><br>
+      <strong>inset: 0</strong> équivaut à définir les quatre
+      côtés à zéro.<br><br>
+      <strong>z-index</strong> contrôle l'ordre de superposition
+      des éléments positionnés.<br><br>
+      <strong>overflow: hidden</strong> masque ce qui dépasse
+      des limites du conteneur.
+    </div>
+
+  </article>
+
+
+  <!-- ETAPE 09 -->
+
+  <article class="step">
+
+    <span class="step-number">09 — RESPONSIVE DESIGN</span>
+
+    <h3>Adapter la page aux différents écrans</h3>
+
+    <p>
+      Une animation doit rester agréable sur ordinateur,
+      tablette et smartphone.
+      La règle <span class="inline-code">@media</span>
+      permet d'adapter les styles selon la largeur de l'écran.
+    </p>
+
+<pre><code>@media (max-width: 600px) {
+
+  .hero h1 {
+    letter-spacing: 5px;
+  }
+
+  .moon {
+    width: 65px;
+    height: 65px;
+  }
+
+}</code></pre>
+
+    <div class="explanation">
+      <strong>Dans cet exemple :</strong><br><br>
+      Lorsque la largeur de l'écran est inférieure ou égale
+      à 600 pixels, les règles contenues dans @media
+      sont appliquées.<br><br>
+      On peut ainsi modifier les tailles, les espacements
+      et même la disposition des éléments.
+    </div>
+
+  </article>
+
+
+  <!-- ETAPE 10 -->
+
+  <article class="step">
+
+    <span class="step-number">10 — ACCESSIBILITE</span>
+
+    <h3>Respecter les préférences de l'utilisateur</h3>
+
+    <p>
+      Certaines personnes préfèrent limiter les animations
+      à l'écran. CSS propose une fonctionnalité permettant
+      de détecter cette préférence.
+    </p>
+
+<pre><code>@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+
+}</code></pre>
+
+    <div class="explanation">
+      <strong>prefers-reduced-motion</strong> détecte une préférence
+      système demandant de réduire les mouvements.
+      On peut alors désactiver les animations non essentielles.
+    </div>
+
+  </article>
+
+
+  <!-- TABLEAU RECAPITULATIF -->
+
+  <div class="divider"></div>
+
+  <span class="eyebrow">FICHE MEMO</span>
+
+  <h2 class="section-title">
+    Les propriétés CSS à retenir
+  </h2>
+
+  <p class="intro">
+    Voici les principaux outils utilisés pour construire
+    notre animation Snowfall.
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Propriété</th>
+        <th>Utilité</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      <tr>
+        <td>background</td>
+        <td>Définir un arrière-plan.</td>
+      </tr>
+
+      <tr>
+        <td>radial-gradient()</td>
+        <td>Créer des dégradés circulaires.</td>
+      </tr>
+
+      <tr>
+        <td>linear-gradient()</td>
+        <td>Créer des dégradés linéaires.</td>
+      </tr>
+
+      <tr>
+        <td>box-shadow</td>
+        <td>Ajouter des ombres et des halos.</td>
+      </tr>
+
+      <tr>
+        <td>border-radius</td>
+        <td>Arrondir les bordures.</td>
+      </tr>
+
+      <tr>
+        <td>position</td>
+        <td>Positionner les éléments.</td>
+      </tr>
+
+      <tr>
+        <td>z-index</td>
+        <td>Gérer les couches.</td>
+      </tr>
+
+      <tr>
+        <td>transform</td>
+        <td>Déplacer et faire tourner les éléments.</td>
+      </tr>
+
+      <tr>
+        <td>@keyframes</td>
+        <td>Définir les animations.</td>
+      </tr>
+
+      <tr>
+        <td>animation</td>
+        <td>Appliquer et paramétrer une animation.</td>
+      </tr>
+
+      <tr>
+        <td>nth-child()</td>
+        <td>Sélectionner un élément selon sa position.</td>
+      </tr>
+
+      <tr>
+        <td>@media</td>
+        <td>Adapter les styles selon le contexte.</td>
+      </tr>
+    </tbody>
+  </table>
+
+
+  <!-- CONCLUSION -->
+
+  <div class="conclusion">
+
+    <span class="eyebrow">CE QU'IL FAUT RETENIR</span>
+
+    <h3>HTML structure. CSS transforme.</h3>
+
+    <p>
+      Ce paysage hivernal n'utilise aucune image externe,
+      aucune bibliothèque et aucun JavaScript.
+      Il est entièrement construit à partir d'éléments HTML
+      et de propriétés CSS.
+      En combinant intelligemment les dégradés,
+      les transformations, les animations et les sélecteurs,
+      on peut créer des expériences visuelles étonnamment riches.
+    </p>
+
+  </div>
+
+</section>
+
+
+<footer>
+  SNOWFALL · A. Ben Yaou - HTML & CSS LEARNING PROJECT · 2026
+</footer>
+
+</body>
+</html>

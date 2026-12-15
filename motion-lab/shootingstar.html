@@ -1,0 +1,1402 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shooting Star — Apprendre HTML & CSS</title>
+
+<style>
+
+/* =========================================
+   01. BASE DU DOCUMENT
+========================================= */
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    background: #080f1d;
+    color: #e9f4ff;
+    font-family: Arial, sans-serif;
+    line-height: 1.7;
+}
+
+/* =========================================
+   02. DEMONSTRATION : SHOOTING STAR
+========================================= */
+
+.hero {
+    position: relative;
+    min-height: 100vh;
+    overflow: hidden;
+
+    background:
+        radial-gradient(ellipse at 50% 100%, #244c72 0%, transparent 55%),
+        linear-gradient(180deg, #050b1b, #10243b 60%, #1d3b55);
+}
+
+.sky {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+/* ETOILES FIXES */
+
+.stars {
+    position: absolute;
+    inset: 0;
+
+    background-image:
+        radial-gradient(2px 2px at 10% 20%, white, transparent),
+        radial-gradient(2px 2px at 35% 40%, white, transparent),
+        radial-gradient(2px 2px at 70% 15%, white, transparent),
+        radial-gradient(2px 2px at 85% 45%, white, transparent),
+        radial-gradient(2px 2px at 55% 65%, white, transparent),
+        radial-gradient(2px 2px at 20% 75%, white, transparent),
+        radial-gradient(1px 1px at 45% 85%, white, transparent),
+        radial-gradient(1px 1px at 90% 10%, white, transparent);
+
+    background-size: 250px 250px;
+    animation: twinkle 4s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+    from { opacity: .3; }
+    to { opacity: 1; }
+}
+
+/* =========================================
+   03. ETOILES FILANTES
+========================================= */
+
+.shooting-star {
+    position: absolute;
+
+    width: 160px;
+    height: 2px;
+
+    /*
+       La traînée est transparente
+       à gauche et lumineuse à droite.
+    */
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #376caa22,
+        #73baff88,
+        #d8edff
+    );
+
+    border-radius: 50%;
+
+    filter: drop-shadow(0 0 5px #80bdff);
+
+    opacity: 0;
+
+    /*
+       Orientation :
+       haut droite vers bas gauche.
+    */
+
+    transform: rotate(150deg);
+
+    animation: shoot 3s linear infinite;
+}
+
+/* =========================================
+   04. POSITIONS ET VITESSES
+========================================= */
+
+.star1 {
+    top: 10%;
+    right: 5%;
+    animation-delay: 0s;
+}
+
+.star2 {
+    top: 35%;
+    right: 15%;
+    animation-delay: 1.2s;
+    animation-duration: 3.5s;
+}
+
+.star3 {
+    top: 5%;
+    right: 40%;
+    animation-delay: 2.1s;
+    animation-duration: 4s;
+}
+
+.star4 {
+    top: 50%;
+    right: 2%;
+    animation-delay: 2.8s;
+    animation-duration: 3.2s;
+}
+
+.star5 {
+    top: 20%;
+    right: 55%;
+    animation-delay: 3.5s;
+    animation-duration: 3.8s;
+}
+
+.star6 {
+    top: 65%;
+    right: 25%;
+    animation-delay: 4.5s;
+    animation-duration: 4.5s;
+}
+
+.star7 {
+    top: 15%;
+    right: 75%;
+    animation-delay: 5.5s;
+    animation-duration: 3.6s;
+}
+
+/* =========================================
+   05. ANIMATION DU DEPLACEMENT
+========================================= */
+
+@keyframes shoot {
+
+    /* Apparition en haut à droite */
+
+    0% {
+        opacity: 0;
+        transform: translate(0, 0) rotate(150deg);
+    }
+
+    /* Apparition progressive */
+
+    8% {
+        opacity: 1;
+    }
+
+    75% {
+        opacity: 1;
+    }
+
+    /* Disparition en bas à gauche */
+
+    100% {
+        opacity: 0;
+        transform: translate(-420px, 242px) rotate(150deg);
+    }
+}
+
+/* HORIZON */
+
+.horizon {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 20%;
+
+    background:
+        linear-gradient(transparent, #eaf7ff12),
+        linear-gradient(180deg, transparent, #d8f0ff22);
+}
+
+/* =========================================
+   06. TITRE ET BOUTON
+========================================= */
+
+.hero-content {
+    position: relative;
+    z-index: 2;
+
+    min-height: 100vh;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+
+    text-align: center;
+}
+
+.hero h1 {
+    margin: 0;
+
+    font-size: clamp(35px, 7vw, 75px);
+    letter-spacing: 10px;
+    font-weight: 300;
+
+    text-shadow: 0 0 25px #a9e5ff;
+}
+
+.hero p {
+    margin-top: 20px;
+    color: #c7e5f5;
+    letter-spacing: 5px;
+    font-size: 12px;
+}
+
+/* BOUTON DE NAVIGATION */
+
+.scroll-link {
+    margin-top: 45px;
+
+    color: #c4eaff;
+    text-decoration: none;
+
+    font-size: 12px;
+    letter-spacing: 3px;
+
+    border: 1px solid #a9e5ff55;
+
+    padding: 12px 22px;
+    border-radius: 30px;
+
+    transition: .3s;
+}
+
+.scroll-link:hover {
+    background: #a9e5ff22;
+    box-shadow: 0 0 20px #a9e5ff55;
+}
+
+/* =========================================
+   07. SECTION PEDAGOGIQUE
+========================================= */
+
+.tutorial {
+    max-width: 1100px;
+    margin: auto;
+    padding: 90px 25px;
+}
+
+.eyebrow {
+    color: #68dfff;
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+}
+
+.section-title {
+    font-size: clamp(28px, 5vw, 42px);
+    line-height: 1.2;
+    margin: 12px 0 20px;
+}
+
+.intro {
+    max-width: 750px;
+    color: #aabbd2;
+    font-size: 16px;
+}
+
+.divider {
+    height: 1px;
+    background: linear-gradient(90deg, #4fdfff66, transparent);
+    margin: 65px 0;
+}
+
+/* =========================================
+   08. ETAPES
+========================================= */
+
+.step {
+    margin: 55px 0;
+}
+
+.step-number {
+    display: inline-block;
+    color: #63e9ff;
+    font-size: 12px;
+    letter-spacing: 3px;
+    margin-bottom: 10px;
+}
+
+.step h3 {
+    font-size: 23px;
+    margin: 0 0 12px;
+}
+
+.step p {
+    color: #aabbd2;
+    max-width: 780px;
+}
+
+/* BLOCS DE CODE */
+
+pre {
+    background: #0d1729;
+    border: 1px solid #263b59;
+    border-radius: 10px;
+    padding: 22px;
+    overflow-x: auto;
+
+    color: #a9e9ff;
+    font-size: 13px;
+    line-height: 1.8;
+
+    margin-top: 20px;
+}
+
+code {
+    font-family: Consolas, monospace;
+}
+
+.inline-code {
+    color: #80eaff;
+    background: #17304b;
+    padding: 3px 7px;
+    border-radius: 4px;
+    font-family: Consolas, monospace;
+    font-size: 13px;
+}
+
+/* =========================================
+   09. BLOCS EXPLICATIFS
+========================================= */
+
+.explanation {
+    background: #111f34;
+    border-left: 3px solid #54dfff;
+
+    padding: 18px 22px;
+    margin-top: 20px;
+
+    border-radius: 0 8px 8px 0;
+
+    color: #b9cce0;
+    font-size: 14px;
+}
+
+.explanation strong {
+    color: #72eaff;
+}
+
+/* =========================================
+   10. VISUALISATIONS
+========================================= */
+
+.demo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 18px;
+    margin-top: 25px;
+}
+
+.demo-card {
+    background: #101c30;
+    border: 1px solid #263b59;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+}
+
+.demo-card h4 {
+    margin: 0 0 15px;
+    color: #b9eaff;
+}
+
+.demo-card p {
+    font-size: 12px;
+    color: #92a9c4;
+}
+
+.demo-visual {
+    height: 120px;
+    border-radius: 8px;
+    background: #071426;
+
+    display: grid;
+    place-items: center;
+
+    margin-bottom: 15px;
+}
+
+/* DEMO ETOILES */
+
+.demo-stars {
+    width: 100%;
+    height: 100%;
+
+    background-image:
+        radial-gradient(2px 2px at 20% 20%, white, transparent),
+        radial-gradient(2px 2px at 70% 40%, white, transparent),
+        radial-gradient(2px 2px at 40% 80%, white, transparent);
+
+    background-size: 80px 80px;
+}
+
+/* DEMO TRAINEE */
+
+.demo-trail {
+    width: 130px;
+    height: 2px;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #75baff88,
+        white
+    );
+
+    transform: rotate(150deg);
+
+    filter: drop-shadow(0 0 5px #80bdff);
+}
+
+/* DEMO MOUVEMENT */
+
+.demo-motion {
+    width: 100px;
+    height: 2px;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #75baff,
+        white
+    );
+
+    transform: rotate(150deg);
+
+    animation: demo-shoot 2s linear infinite;
+}
+
+@keyframes demo-shoot {
+    0% {
+        opacity: 0;
+        transform: translate(30px, -20px) rotate(150deg);
+    }
+
+    20% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate(-30px, 20px) rotate(150deg);
+    }
+}
+
+/* =========================================
+   11. TABLEAU RECAPITULATIF
+========================================= */
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 25px;
+    font-size: 14px;
+}
+
+th, td {
+    padding: 14px;
+    border-bottom: 1px solid #263b59;
+    text-align: left;
+}
+
+th {
+    color: #72eaff;
+    background: #112139;
+}
+
+td {
+    color: #b7c9df;
+}
+
+/* =========================================
+   12. CONCLUSION
+========================================= */
+
+.conclusion {
+    text-align: center;
+    padding: 45px 25px;
+
+    background: linear-gradient(120deg, #101e35, #172b45);
+
+    border: 1px solid #294362;
+    border-radius: 15px;
+
+    margin-top: 70px;
+}
+
+.conclusion h3 {
+    color: #75eaff;
+    font-size: 24px;
+}
+
+.conclusion p {
+    color: #b5c9df;
+    max-width: 650px;
+    margin: auto;
+}
+
+/* =========================================
+   13. FOOTER
+========================================= */
+
+footer {
+    text-align: center;
+    padding: 30px;
+
+    color: #647e9c;
+    font-size: 11px;
+    letter-spacing: 2px;
+
+    border-top: 1px solid #1d3048;
+}
+
+/* =========================================
+   14. RESPONSIVE
+========================================= */
+
+@media(max-width: 600px) {
+
+    .tutorial {
+        padding: 60px 18px;
+    }
+
+    .hero h1 {
+        letter-spacing: 5px;
+    }
+
+    pre {
+        font-size: 11px;
+        padding: 15px;
+    }
+
+    th, td {
+        padding: 10px 7px;
+        font-size: 12px;
+    }
+}
+
+/* =========================================
+   15. ACCESSIBILITE
+========================================= */
+
+@media(prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- =====================================
+     PARTIE 1 : DEMONSTRATION
+===================================== -->
+
+<section class="hero" id="accueil">
+
+    <div class="sky">
+
+        <div class="stars"></div>
+
+        <!-- ETOILES FILANTES -->
+
+        <div class="shooting-star star1"></div>
+        <div class="shooting-star star2"></div>
+        <div class="shooting-star star3"></div>
+        <div class="shooting-star star4"></div>
+        <div class="shooting-star star5"></div>
+        <div class="shooting-star star6"></div>
+        <div class="shooting-star star7"></div>
+
+        <div class="horizon"></div>
+
+    </div>
+
+    <main class="hero-content">
+
+        <h1>SHOOTING STAR</h1>
+
+        <p>INFINITE SKY · ENDLESS JOURNEY</p>
+
+        <a href="#cours" class="scroll-link">
+            COMMENT EST-CE POSSIBLE ? ↓
+        </a>
+
+    </main>
+
+</section>
+
+
+<!-- =====================================
+     PARTIE 2 : EXPLICATIONS
+===================================== -->
+
+<section class="tutorial" id="cours">
+
+    <span class="eyebrow">
+        HTML & CSS · APPRENDRE EN PRATIQUANT
+    </span>
+
+    <h2 class="section-title">
+        Mais comment arrive-t-on à créer une pluie d'étoiles filantes avec seulement HTML et CSS ?
+    </h2>
+
+    <p class="intro">
+        À première vue, cette animation semble complexe.
+        Pourtant, elle repose sur des éléments très simples :
+        quelques balises HTML, des dégradés CSS, des transformations
+        et des animations.
+        Découvrons ensemble comment chaque élément contribue
+        au résultat final.
+    </p>
+
+    <div class="divider"></div>
+
+
+    <!-- ETAPE 01 -->
+
+    <article class="step">
+
+        <span class="step-number">01 — STRUCTURE HTML</span>
+
+        <h3>Tout commence par des conteneurs</h3>
+
+        <p>
+            HTML sert à organiser les éléments de notre page.
+            Nous créons une section pour le ciel, une couche pour
+            les étoiles fixes et plusieurs éléments indépendants
+            pour les étoiles filantes.
+        </p>
+
+<pre><code>&lt;section class="hero"&gt;
+
+    &lt;div class="sky"&gt;
+
+        &lt;div class="stars"&gt;&lt;/div&gt;
+
+        &lt;div class="shooting-star"&gt;&lt;/div&gt;
+        &lt;div class="shooting-star"&gt;&lt;/div&gt;
+        &lt;div class="shooting-star"&gt;&lt;/div&gt;
+
+    &lt;/div&gt;
+
+&lt;/section&gt;</code></pre>
+
+        <div class="explanation">
+            <strong>À retenir :</strong><br><br>
+            HTML ne dessine pas directement les étoiles.
+            Il crée les éléments que CSS va ensuite habiller,
+            positionner et animer.
+        </div>
+
+    </article>
+
+
+    <!-- ETAPE 02 -->
+
+    <article class="step">
+
+        <span class="step-number">02 — LE FOND</span>
+
+        <h3>Créer un ciel nocturne</h3>
+
+        <p>
+            La propriété <span class="inline-code">background</span>
+            permet de définir l'arrière-plan.
+            Ici, nous utilisons deux dégradés superposés :
+            un dégradé radial et un dégradé linéaire.
+        </p>
+
+<pre><code>.hero {
+    background:
+        radial-gradient(
+            ellipse at 50% 100%,
+            #244c72 0%,
+            transparent 55%
+        ),
+        linear-gradient(
+            180deg,
+            #050b1b,
+            #10243b 60%,
+            #1d3b55
+        );
+}</code></pre>
+
+        <div class="explanation">
+            <strong>Pourquoi deux dégradés ?</strong><br><br>
+
+            <strong>radial-gradient()</strong> crée une transition
+            de couleurs à partir d'une zone centrale.<br><br>
+
+            <strong>linear-gradient()</strong> crée une transition
+            progressive dans une direction donnée.<br><br>
+
+            En les combinant, on obtient un ciel plus profond
+            et plus naturel.
+        </div>
+
+    </article>
+
+
+    <!-- ETAPE 03 -->
+
+    <article class="step">
+
+        <span class="step-number">03 — LES ETOILES FIXES</span>
+
+        <h3>Créer un ciel étoilé sans images</h3>
+
+        <p>
+            CSS possède une propriété très intéressante :
+            <span class="inline-code">radial-gradient()</span>.
+            Elle permet de créer de minuscules points lumineux
+            directement dans l'arrière-plan.
+        </p>
+
+        <div class="demo-grid">
+
+            <div class="demo-card">
+
+                <h4>Résultat</h4>
+
+                <div class="demo-visual">
+                    <div class="demo-stars"></div>
+                </div>
+
+                <p>Des points lumineux répartis dans l'espace.</p>
+
+            </div>
+
+        </div>
+
+<pre><code>.stars {
+    background-image:
+        radial-gradient(
+            2px 2px at 20% 20%,
+            white,
+            transparent
+        ),
+        radial-gradient(
+            2px 2px at 70% 40%,
+            white,
+            transparent
+        ),
+        radial-gradient(
+            2px 2px at 40% 80%,
+            white,
+            transparent
+        );
+
+    background-size: 250px 250px;
+}</code></pre>
+
+        <div class="explanation">
+            <strong>Comment ça marche ?</strong><br><br>
+
+            Chaque radial-gradient dessine un petit point.
+            La position <strong>at 20% 20%</strong> détermine
+            son emplacement dans le motif.<br><br>
+
+            Plusieurs dégradés peuvent être superposés
+            pour créer une constellation d'étoiles.<br><br>
+
+            <strong>background-size</strong> permet de définir
+            la taille du motif qui sera répété.
+        </div>
+
+    </article>
+
+
+    <!-- ETAPE 04 -->
+
+    <article class="step">
+
+        <span class="step-number">04 — DESSINER UNE ETOILE FILANTE</span>
+
+        <h3>Une simple ligne lumineuse</h3>
+
+        <p>
+            Une étoile filante peut être représentée par un rectangle
+            très fin et allongé. Sa largeur représente la longueur
+            de sa traînée et sa hauteur détermine son épaisseur.
+        </p>
+
+        <div class="demo-grid">
+
+            <div class="demo-card">
+
+                <h4>Traînée lumineuse</h4>
+
+                <div class="demo-visual">
+                    <div class="demo-trail"></div>
+                </div>
+
+                <p>Un dégradé lumineux sans tête distincte.</p>
+
+            </div>
+
+        </div>
+
+<pre><code>.shooting-star {
+    width: 160px;
+    height: 2px;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #376caa22,
+        #73baff88,
+        #d8edff
+    );
+
+    border-radius: 50%;
+}</code></pre>
+
+        <div class="explanation">
+            <strong>Décomposons le dégradé :</strong><br><br>
+
+            <strong>transparent :</strong> début invisible
+            de la traînée.<br>
+
+            <strong>#376caa22 :</strong> apparition progressive
+            d'une légère couleur bleutée.<br>
+
+            <strong>#73baff88 :</strong> intensification
+            de la lumière.<br>
+
+            <strong>#d8edff :</strong> extrémité lumineuse.<br><br>
+
+            Le dégradé donne l'impression que la lumière
+            s'étire dans l'espace.
+        </div>
+
+    </article>
+
+
+    <!-- ETAPE 05 -->
+
+    <article class="step">
+
+        <span class="step-number">05 — ORIENTATION</span>
+
+        <h3>Orienter la traînée dans la bonne direction</h3>
+
+        <p>
+            Nous voulons que les étoiles filantes traversent
+            le ciel du haut à droite vers le bas à gauche.
+            Il faut donc incliner leur traînée.
+        </p>
+
+        <div class="demo-grid">
+
+            <div class="demo-card">
+
+                <h4>Orientation</h4>
+
+                <div class="demo-visual">
+                    <div class="demo-trail"></div>
+                </div>
+
+                <p>Inclinaison de 150 degrés.</p>
+
+            </div>
+
+        </div>
+
+<pre><code>.shooting-star {
+    transform: rotate(150deg);
+}</code></pre>
+
+        <div class="explanation">
+            <strong>Que fait rotate() ?</strong><br><br>
+
+            La propriété <strong>transform</strong> permet
+            de modifier l'apparence et la position d'un élément.<br><br>
+
+            <strong>rotate(150deg)</strong> incline la traînée
+            pour obtenir une orientation diagonale.<br><br>
+
+            L'extrémité lumineuse se trouve vers le bas à gauche,
+            tandis que la partie transparente s'étire vers le haut à droite.
+        </div>
+
+    </article>
+
+
+    <!-- ETAPE 06 -->
+
+    <article class="step">
+
+        <span class="step-number">06 — LE MOUVEMENT</span>
+
+        <h3>Faire traverser le ciel aux étoiles</h3>
+
+        <p>
+            C'est ici que la magie opère.
+            La règle <span class="inline-code">@keyframes</span>
+            permet de définir les différentes étapes du mouvement.
+        </p>
+
+        <div class="demo-grid">
+
+            <div class="demo-card">
+
+                <h4>Animation CSS</h4>
+
+                <div class="demo-visual">
+                    <div class="demo-motion"></div>
+                </div>
+
+                <p>La traînée se déplace en diagonale.</p>
+
+            </div>
+
+        </div>
+
+<pre><code>@keyframes shoot {
+
+    0% {
+        opacity: 0;
+        transform: translate(0, 0)
+                   rotate(150deg);
+    }
+
+    8% {
+        opacity: 1;
+    }
+
+    75% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate(-420px, 242px)
+                   rotate(150deg);
+    }
+
+}</code></pre>
+
+        <div class="explanation">
+            <strong>Décomposons le mouvement :</strong><br><br>
+
+            <strong>0 % :</strong> l'étoile commence invisible.<br>
+
+            <strong>8 % :</strong> elle apparaît progressivement.<br>
+
+            <strong>75 % :</strong> elle reste visible pendant son déplacement.<br>
+
+            <strong>100 % :</strong> elle disparaît progressivement.<br><br>
+
+            <strong>translate()</strong> gère le déplacement horizontal
+            et vertical.<br>
+
+            <strong>opacity</strong> contrôle la visibilité.<br>
+
+            <strong>rotate()</strong> conserve l'orientation de la traînée.
+        </div>
+
+    </article>
+
+
+    <!-- ETAPE 07 -->
+
+    <article class="step">
+
+        <span class="step-number">07 — MULTIPLICATION</span>
+
+        <h3>Créer plusieurs étoiles filantes</h3>
+
+        <p>
+            Une seule étoile ne suffit pas pour obtenir
+            une pluie d'étoiles filantes.
+            Nous réutilisons donc la même classe CSS sur
+            plusieurs éléments HTML.
+        </p>
+
+<pre><code>&lt;div class="shooting-star star1"&gt;&lt;/div&gt;
+&lt;div class="shooting-star star2"&gt;&lt;/div&gt;
+&lt;div class="shooting-star star3"&gt;&lt;/div&gt;
+&lt;div class="shooting-star star4"&gt;&lt;/div&gt;
+&lt;div class="shooting-star star5"&gt;&lt;/div&gt;</code></pre>
+
+        <p>
+            Chaque étoile reçoit une classe supplémentaire
+            qui permet de définir sa position dans le ciel.
+        </p>
+
+<pre><code>.star1 {
+    top: 10%;
+    right: 5%;
+}
+
+.star2 {
+    top: 35%;
+    right: 15%;
+}
+
+.star3 {
+    top: 5%;
+    right: 40%;
+}</code></pre>
+
+        <div class="explanation">
+            <strong>Pourquoi une classe supplémentaire ?</strong><br><br>
+
+            La classe <strong>shooting-star</strong> contient
+            les caractéristiques communes à toutes les étoiles.<br><br>
+
+            Les classes <strong>star1</strong>, <strong>star2</strong>
+            et <strong>star3</strong> permettent de personnaliser
+            chacune d'elles sans répéter tout le code.
+        </div>
+
+    </article>
+
+
+    <!-- ETAPE 08 -->
+
+    <article class="step">
+
+        <span class="step-number">08 — VITESSE ET DELAIS</span>
+
+        <h3>Donner un comportement différent à chaque étoile</h3>
+
+        <p>
+            Si toutes les étoiles apparaissent en même temps
+            et se déplacent à la même vitesse, l'animation
+            semble artificielle.
+            Nous utilisons donc des durées et des délais différents.
+        </p>
+
+<pre><code>.star1 {
+    animation-delay: 0s;
+    animation-duration: 3s;
+}
+
+.star2 {
+    animation-delay: 1.2s;
+    animation-duration: 3.5s;
+}
+
+.star3 {
+    animation-delay: 2.1s;
+    animation-duration: 4s;
+}</code></pre>
+
+        <div class="explanation">
+            <strong>Découvrons les propriétés :</strong><br><br>
+
+            <strong>animation-duration</strong> définit la durée
+            totale de l'animation.<br><br>
+
+            <strong>animation-delay</strong> décale le démarrage
+            de l'animation.<br><br>
+
+            En variant ces deux propriétés, on obtient
+            un mouvement moins régulier et plus naturel.
+        </div>
+
+    </article>
+
+
+    <!-- ETAPE 09 -->
+
+    <article class="step">
+
+        <span class="step-number">09 — EFFET LUMINEUX</span>
+
+        <h3>Donner de la luminosité aux traînées</h3>
+
+        <p>
+            Une simple ligne blanche peut sembler plate.
+            Pour lui donner un aspect lumineux, nous utilisons
+            <span class="inline-code">filter: drop-shadow()</span>.
+        </p>
+
+<pre><code>.shooting-star {
+    filter: drop-shadow(
+        0 0 5px #80bdff
+    );
+}</code></pre>
+
+        <div class="explanation">
+            <strong>Comment fonctionne drop-shadow() ?</strong><br><br>
+
+            Cette propriété ajoute une ombre lumineuse
+            autour de la forme visible de l'élément.<br><br>
+
+            Les valeurs correspondent au décalage horizontal,
+            au décalage vertical, au flou et à la couleur.<br><br>
+
+            Ici, la couleur bleue et le flou donnent
+            une impression de lumière diffusée dans l'espace.
+        </div>
+
+    </article>
+
+
+    <!-- ETAPE 10 -->
+
+    <article class="step">
+
+        <span class="step-number">10 — SUPERPOSITION</span>
+
+        <h3>Organiser les différentes couches</h3>
+
+        <p>
+            Notre ciel contient plusieurs couches :
+            le fond, les étoiles fixes, les étoiles filantes
+            et le contenu textuel.
+            CSS permet de contrôler leur ordre d'affichage.
+        </p>
+
+<pre><code>.hero {
+    position: relative;
+    overflow: hidden;
+}
+
+.sky {
+    position: absolute;
+    inset: 0;
+}
+
+.stars {
+    position: absolute;
+    inset: 0;
+}
+
+.shooting-star {
+    position: absolute;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 2;
+}</code></pre>
+
+        <div class="explanation">
+            <strong>Quelques notions importantes :</strong><br><br>
+
+            <strong>position: relative</strong> établit un contexte
+            de positionnement.<br><br>
+
+            <strong>position: absolute</strong> permet de placer
+            un élément précisément dans son conteneur.<br><br>
+
+            <strong>inset: 0</strong> équivaut à définir les quatre
+            côtés à zéro.<br><br>
+
+            <strong>z-index</strong> contrôle l'ordre de superposition
+            des éléments positionnés.<br><br>
+
+            <strong>overflow: hidden</strong> masque ce qui dépasse
+            des limites du conteneur.
+        </div>
+
+    </article>
+
+
+    <!-- ETAPE 11 -->
+
+    <article class="step">
+
+        <span class="step-number">11 — RESPONSIVE DESIGN</span>
+
+        <h3>Adapter la page aux différents écrans</h3>
+
+        <p>
+            Une animation doit rester agréable sur ordinateur,
+            tablette et smartphone.
+            La règle <span class="inline-code">@media</span>
+            permet d'adapter les styles selon la largeur de l'écran.
+        </p>
+
+<pre><code>@media (max-width: 600px) {
+
+    .hero h1 {
+        letter-spacing: 5px;
+    }
+
+    .shooting-star {
+        width: 110px;
+    }
+
+}</code></pre>
+
+        <div class="explanation">
+            <strong>Dans cet exemple :</strong><br><br>
+
+            Lorsque la largeur de l'écran est inférieure ou égale
+            à 600 pixels, les règles contenues dans @media
+            sont appliquées.<br><br>
+
+            On peut ainsi modifier les tailles, les espacements
+            et la disposition des éléments.
+        </div>
+
+    </article>
+
+
+    <!-- ETAPE 12 -->
+
+    <article class="step">
+
+        <span class="step-number">12 — ACCESSIBILITE</span>
+
+        <h3>Respecter les préférences de l'utilisateur</h3>
+
+        <p>
+            Certaines personnes préfèrent limiter les animations
+            à l'écran. CSS propose une fonctionnalité permettant
+            de détecter cette préférence.
+        </p>
+
+<pre><code>@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        scroll-behavior: auto !important;
+    }
+
+}</code></pre>
+
+        <div class="explanation">
+            <strong>prefers-reduced-motion</strong> détecte une préférence
+            système demandant de réduire les mouvements.
+            On peut alors désactiver les animations non essentielles.
+        </div>
+
+    </article>
+
+
+    <!-- TABLEAU RECAPITULATIF -->
+
+    <div class="divider"></div>
+
+    <span class="eyebrow">FICHE MEMO</span>
+
+    <h2 class="section-title">
+        Les propriétés CSS à retenir
+    </h2>
+
+    <p class="intro">
+        Voici les principaux outils utilisés pour construire
+        notre animation Shooting Star.
+    </p>
+
+    <table>
+
+        <thead>
+            <tr>
+                <th>Propriété</th>
+                <th>Utilité</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            <tr>
+                <td>background</td>
+                <td>Définir un arrière-plan.</td>
+            </tr>
+
+            <tr>
+                <td>radial-gradient()</td>
+                <td>Créer des dégradés circulaires.</td>
+            </tr>
+
+            <tr>
+                <td>linear-gradient()</td>
+                <td>Créer des dégradés linéaires.</td>
+            </tr>
+
+            <tr>
+                <td>filter: drop-shadow()</td>
+                <td>Ajouter un halo lumineux.</td>
+            </tr>
+
+            <tr>
+                <td>position</td>
+                <td>Positionner les éléments.</td>
+            </tr>
+
+            <tr>
+                <td>transform</td>
+                <td>Déplacer et faire tourner les éléments.</td>
+            </tr>
+
+            <tr>
+                <td>translate()</td>
+                <td>Déplacer un élément horizontalement et verticalement.</td>
+            </tr>
+
+            <tr>
+                <td>rotate()</td>
+                <td>Modifier l'orientation d'un élément.</td>
+            </tr>
+
+            <tr>
+                <td>opacity</td>
+                <td>Contrôler la transparence.</td>
+            </tr>
+
+            <tr>
+                <td>@keyframes</td>
+                <td>Définir les différentes étapes d'une animation.</td>
+            </tr>
+
+            <tr>
+                <td>animation</td>
+                <td>Appliquer et paramétrer une animation.</td>
+            </tr>
+
+            <tr>
+                <td>@media</td>
+                <td>Adapter les styles selon le contexte.</td>
+            </tr>
+
+        </tbody>
+
+    </table>
+
+
+    <!-- CONCLUSION -->
+
+    <div class="conclusion">
+
+        <span class="eyebrow">CE QU'IL FAUT RETENIR</span>
+
+        <h3>HTML structure. CSS transforme.</h3>
+
+        <p>
+            Cette pluie d'étoiles filantes n'utilise aucune image
+            externe, aucune bibliothèque et aucun JavaScript.
+            Elle est entièrement construite à partir d'éléments HTML
+            et de propriétés CSS.
+
+            En combinant intelligemment les dégradés,
+            les transformations, les effets lumineux et les animations,
+            on peut créer des expériences visuelles étonnamment riches.
+        </p>
+
+    </div>
+
+</section>
+
+
+<footer>
+    SHOOTING STAR · A. Ben Yaou - HTML & CSS LEARNING PROJECT · 2026
+</footer>
+
+</body>
+</html>

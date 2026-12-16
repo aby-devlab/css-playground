@@ -406,6 +406,8 @@ function changeUsername() {
 }
 
 async function startGame() {
+  initCountdownAudio();
+
   if (!questionsLoaded) {
     alert('Les questions ne sont pas encore chargées. Réessaie dans quelques secondes.');
     return;
@@ -485,7 +487,63 @@ function stopQuestionTimer() {
   }
 }
 
+// Sons du compte à rebours : synthétisés par le navigateur, sans fichier audio externe.
+let countdownAudioContext = null;
+
+function initCountdownAudio() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return null;
+
+  if (!countdownAudioContext) countdownAudioContext = new AudioContextClass();
+  if (countdownAudioContext.state === 'suspended') {
+    countdownAudioContext.resume().catch(() => {});
+  }
+  return countdownAudioContext;
+}
+
+function playCountdownSound(label) {
+  const audio = initCountdownAudio();
+  if (!audio) return;
+
+  const now = audio.currentTime;
+  let frequencies;
+  let waveform = 'sine';
+  let duration = 0.19;
+  let volume = 0.065;
+
+  if (label === 'READY') {
+    frequencies = [392, 523.25];
+    duration = 0.28;
+    volume = 0.055;
+  } else if (label === 'GO!') {
+    frequencies = [523.25, 659.25, 783.99];
+    waveform = 'triangle';
+    duration = 0.42;
+    volume = 0.075;
+  } else {
+    frequencies = [label === '3' ? 440 : label === '2' ? 554.37 : 659.25];
+  }
+
+  frequencies.forEach((frequency, index) => {
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    const start = now + (label === 'GO!' ? index * 0.045 : label === 'READY' ? index * 0.13 : 0);
+    oscillator.type = waveform;
+    oscillator.frequency.setValueAtTime(frequency, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(volume, start + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+    oscillator.start(start);
+    oscillator.stop(start + duration + 0.02);
+  });
+}
+
 function startCountdown() {
+  // Le contexte audio est réveillé depuis le clic de l'utilisateur.
+  initCountdownAudio();
+
   if (!questionsLoaded) {
     alert('Les questions ne sont pas encore chargées.');
     return;
@@ -510,6 +568,7 @@ function startCountdown() {
   function showNext() {
     word.textContent = sequence[index];
     word.className = 'countdown-word' + (sequence[index] === 'GO!' ? ' go' : '');
+    playCountdownSound(sequence[index]);
 
     index++;
 
@@ -543,17 +602,31 @@ async function sbFetch(path, options = {}) {
     throw new Error('Supabase n’est pas configuré.');
   }
 
-  const response = await fetch(
-    SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/' + path,
-    {
-      ...options,
-      headers: {
-        'apikey': SUPABASE_ANON_KEY,
-        'Content-Type': 'application/json',
-        ...(options.headers || {})
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 7000);
+  let response;
+
+  try {
+    response = await fetch(
+      SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/' + path,
+      {
+        ...options,
+        signal: controller.signal,
+        headers: {
+          'apikey': SUPABASE_ANON_KEY,
+          'Content-Type': 'application/json',
+          ...(options.headers || {})
+        }
       }
+    );
+  } catch (error) {
+    if (error.name === 'AbortError') {
+      throw new Error('Délai de connexion Supabase dépassé.');
     }
-  );
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 
   if (!response.ok) {
     throw new Error(await response.text());

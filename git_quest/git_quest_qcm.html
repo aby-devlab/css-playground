@@ -147,7 +147,7 @@ body.game-active #homeScreen{display:none}
 <span class="user-chip" id="userChip">Joueur : —</span>
 <button class="btn small" id="changeUsernameBtn" onclick="changeUsername()">✏️ Changer de pseudo</button>
 <button class="btn small" onclick="toggleHall()">🏆 Hall of Fame</button>
-<button class="btn small" id="soundToggleBtn" onclick="toggleSound()" aria-label="Désactiver les sons">🔊 Son activé</button>
+<button class="btn small" id="soundToggleBtn" onclick="toggleSound()" aria-label="Désactiver les sons">🔊 Sons</button>
 <span class="top-pill">100 questions · 10 niveaux</span>
 </div>
 </header>
@@ -238,7 +238,7 @@ let locked = false;
 const $ = id => document.getElementById(id);
 
 /* =====================================================
-   SYSTÈME AUDIO — TOUS LES EFFETS SONT SYNTHÉTISÉS
+   SYSTÈME AUDIO — EFFETS SYNTHÉTISÉS
    Aucun fichier audio externe nécessaire.
 ===================================================== */
 
@@ -250,7 +250,7 @@ function updateSoundButton() {
   const btn = $('soundToggleBtn');
   if (!btn) return;
 
-  btn.textContent = soundsEnabled ? '🔊 Son activé' : '🔇 Son désactivé';
+  btn.textContent = soundsEnabled ? '🔊 Sons' : '🔇 Sons';
   btn.setAttribute(
     'aria-label',
     soundsEnabled ? 'Désactiver les sons' : 'Activer les sons'
@@ -262,7 +262,6 @@ function toggleSound() {
   localStorage.setItem('gitquest_sound', soundsEnabled ? 'on' : 'off');
   updateSoundButton();
 
-  // Le clic utilisateur permet aussi de réactiver le contexte audio.
   if (soundsEnabled) {
     initCountdownAudio();
     playGameSound('correct');
@@ -326,13 +325,11 @@ function playGameSound(type) {
 
   switch (type) {
     case 'correct':
-      // Petit son cristallin et positif.
       playTone(880, now, 0.13, {volume:0.045});
       playTone(1174.66, now + 0.085, 0.2, {volume:0.055});
       break;
 
     case 'wrong':
-      // Son grave, court et non agressif.
       playTone(260, now, 0.17, {
         waveform:'triangle',
         endFrequency:185,
@@ -341,7 +338,6 @@ function playGameSound(type) {
       break;
 
     case 'warning':
-      // Petit bip d'alerte.
       playTone(740, now, 0.09, {
         waveform:'square',
         volume:0.025
@@ -349,7 +345,6 @@ function playGameSound(type) {
       break;
 
     case 'timeout':
-      // Signal distinct lorsque le temps est écoulé.
       playTone(420, now, 0.18, {
         waveform:'triangle',
         endFrequency:240,
@@ -362,7 +357,6 @@ function playGameSound(type) {
       break;
 
     case 'levelPassed':
-      // Petite fanfare ascendante.
       [523.25,659.25,783.99,1046.5].forEach((freq,i) => {
         playTone(freq, now + i * 0.12, 0.22, {
           waveform:'triangle',
@@ -372,7 +366,6 @@ function playGameSound(type) {
       break;
 
     case 'perfect':
-      // Célébration spéciale du 10/10.
       [523.25,659.25,783.99,1046.5,1318.51].forEach((freq,i) => {
         playTone(freq, now + i * 0.105, 0.32, {
           waveform:'sine',
@@ -1128,8 +1121,10 @@ async function nextQuestion() {
 
   renderLevels();
 
-  // La fanfare de réussite est réservée aux niveaux validés.
-  if (score >= 7) {
+  // Son spécial pour le 10/10, fanfare pour les autres niveaux validés.
+  if (score === 10) {
+    playGameSound('perfect');
+  } else if (score >= 7) {
     playGameSound('levelPassed');
   }
 
@@ -1288,8 +1283,7 @@ function showResult(score) {
   `;
 
   if (score === 10) {
-    // Son spécial + confettis pour le sans-faute.
-    playGameSound('perfect');
+    // Les confettis sont déclenchés ici ; le son a déjà été joué dans nextQuestion().
     celebratePerfectScore();
   }
 }

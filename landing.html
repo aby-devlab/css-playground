@@ -277,6 +277,29 @@
             font-size: .75rem;
         }
 
+        .creator-credit {
+            width: 100%;
+            margin-top: 10px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(255,255,255,.08);
+            color: #9eacc7;
+            text-align: center;
+            letter-spacing: .2px;
+            line-height: 1.7;
+        }
+
+        .creator-credit strong {
+            color: #00dcff;
+            text-shadow: 0 0 12px rgba(0,220,255,.35);
+        }
+
+        .creator-credit span {
+            display: inline-block;
+            margin-top: 4px;
+            font-size: 11px;
+            color: #68738b;
+        }
+
         @media (max-width: 700px) {
             .projects {
                 grid-template-columns: 1fr;
@@ -360,59 +383,48 @@
             <!-- EXPÉRIMENTATION 01 -->
             <a href="./motion-lab/css_only_effects_showcase.html" class="project-card">
                 <div class="project-number">EXPÉRIMENTATION 01</div>
-
                 <h2>Motion Lab</h2>
-
                 <p>
                     Sept effets visuels réalisés uniquement avec HTML et CSS.
                     Explorez les animations, les transitions et les possibilités
                     créatives du CSS.
                 </p>
-
                 <div class="tags">
                     <span class="tag">Animations CSS</span>
                     <span class="tag">Effets visuels</span>
                     <span class="tag">HTML5</span>
                     <span class="tag">Sans JavaScript</span>
                 </div>
-
                 <span class="open-project">Explorer le projet →</span>
             </a>
 
             <!-- EXPÉRIMENTATION 02 -->
             <a href="./motion-lab/snowfall.html" class="project-card">
                 <div class="project-number">EXPÉRIMENTATION 02</div>
-
                 <h2>Snowfall</h2>
-
                 <p>
                     Simulation d'une chute de neige avec HTML et CSS.
                     Découvrez comment créer un effet météorologique animé
                     à l'aide de particules et d'animations CSS.
                 </p>
-
                 <div class="tags">
                     <span class="tag">HTML5</span>
                     <span class="tag">CSS3</span>
                     <span class="tag">Animation</span>
                     <span class="tag">Sans JavaScript</span>
                 </div>
-
                 <span class="open-project">Découvrir l'expérience →</span>
             </a>
 
             <!-- EXPÉRIMENTATION 03 -->
             <a href="./motion-lab/shootingstar.html" class="project-card">
                 <div class="project-number">EXPÉRIMENTATION 03</div>
-
                 <h2>Shooting Star</h2>
-
                 <p>
                     Simulation d'une pluie d'étoiles filantes.
                     Explorez la création de traînées lumineuses et de mouvements
                     diagonaux dans un ciel nocturne grâce aux animations CSS.
                 </p>
-
                 <div class="tags">
                     <span class="tag">HTML5</span>
                     <span class="tag">CSS3</span>
@@ -420,66 +432,54 @@
                     <span class="tag">Effets lumineux</span>
                     <span class="tag">Sans JavaScript</span>
                 </div>
-
                 <span class="open-project">Découvrir l'expérience →</span>
             </a>
 
             <!-- PROJET 01 — SOLUTION -->
             <a href="./projet-1-solution/index.html" class="project-card">
                 <div class="project-number">PROJET 01 — SOLUTION</div>
-
                 <h2>Poterie Thiziri</h2>
-
                 <p>
                     Création d'un site vitrine pour un atelier fictif de poterie
                     artisanale : présentation de l'atelier, galerie des créations,
                     tableau des tarifs et accès au formulaire de commande.
                 </p>
-
                 <div class="tags">
                     <span class="tag">HTML5</span>
                     <span class="tag">Structure sémantique</span>
                     <span class="tag">Navigation</span>
                     <span class="tag">Tableaux</span>
                 </div>
-
                 <span class="open-project">Voir la solution →</span>
             </a>
 
             <!-- PROJET 01 — VERSION 2 -->
             <a href="./projet-1-solution-V2-MAJ-CSS/index.html" class="project-card">
                 <div class="project-number">PROJET 01 — VERSION 2</div>
-
                 <h2>Poterie Thiziri — V2</h2>
-
                 <p>
                     Une version enrichie du projet initial, intégrant des éléments
                     CSS additionnels pour approfondir la mise en forme et
                     l'habillage visuel de l'interface.
                 </p>
-
                 <div class="tags">
                     <span class="tag">HTML5</span>
                     <span class="tag">CSS additionnel</span>
                     <span class="tag">Mise en forme</span>
                     <span class="tag">Version 2</span>
                 </div>
-
                 <span class="open-project">Découvrir la V2 →</span>
             </a>
 
             <!-- PROJET 02 — GIT QUEST -->
             <a href="./git_quest/git_quest_qcm.html" class="project-card">
                 <div class="project-number">PROJET 02 — JEU INTERACTIF</div>
-
                 <h2>Git Quest</h2>
-
                 <p>
                     Un jeu interactif pour apprendre Git et GitHub à travers
                     10 niveaux progressifs et 100 questions. Testez vos connaissances,
                     gagnez de l'expérience et relevez le défi !
                 </p>
-
                 <div class="tags">
                     <span class="tag">Git</span>
                     <span class="tag">GitHub</span>
@@ -487,7 +487,6 @@
                     <span class="tag">JavaScript</span>
                     <span class="tag">Supabase</span>
                 </div>
-
                 <span class="open-project">Lancer le jeu →</span>
             </a>
 
@@ -497,6 +496,12 @@
     <footer>
         <span>Enseignant : M. Akli Ben Yaou</span>
         <span>Réalisé avec HTML et CSS</span>
+
+        <div class="creator-credit">
+            Crafted with ☕, 💻 and a little AI magic by <strong>Akli B.Y</strong> 🤖
+            <br>
+            <span>Human creativity, AI assistance… and a suspicious amount of elbow grease.</span>
+        </div>
     </footer>
 
     <script>

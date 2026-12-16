@@ -228,12 +228,46 @@ let questionsLoaded = false;
 
 let currentLevel = 0;
 let currentQuestion = 0;
+let currentLevelQuestions = [];
 let answers = [];
 let completed = Array(10).fill(false);
 let scores = Array(10).fill(null);
 let locked = false;
 
 const $ = id => document.getElementById(id);
+
+/* RANDOMISATION : questions et propositions à chaque nouvelle tentative. */
+function shuffleArray(array) {
+  const shuffled = [...array];
+
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+
+  return shuffled;
+}
+
+function prepareLevelQuestions(levelIndex) {
+  if (!levels[levelIndex]) {
+    currentLevelQuestions = [];
+    return;
+  }
+
+  currentLevelQuestions = shuffleArray(levels[levelIndex].questions).map(question => {
+    // On conserve l'index d'origine pour retrouver la bonne réponse sans ambiguïté.
+    const shuffledOptions = shuffleArray(
+      question[1].map((text, originalIndex) => ({ text, originalIndex }))
+    );
+
+    return [
+      question[0],
+      shuffledOptions.map(option => option.text),
+      shuffledOptions.findIndex(option => option.originalIndex === question[2]),
+      question[3]
+    ];
+  });
+}
 
 const supabaseReady = () =>
   SUPABASE_URL.startsWith('https://') &&
@@ -433,6 +467,9 @@ async function startGame() {
     return;
   }
 
+  // La progression peut avoir restauré un niveau différent du premier.
+  // On mélange donc seulement après la restauration.
+  prepareLevelQuestions(currentLevel);
   startCountdown();
 }
 
@@ -699,6 +736,7 @@ function selectLevel(i) {
   currentLevel = i;
   currentQuestion = 0;
   answers = [];
+  prepareLevelQuestions(currentLevel);
   locked = false;
   remainingSeconds = QUESTION_SECONDS;
 
@@ -730,7 +768,7 @@ function renderGame() {
     return;
   }
 
-  const q = l.questions[currentQuestion];
+  const q = currentLevelQuestions[currentQuestion];
   const answered = answers[currentQuestion] !== undefined;
   const selected = answers[currentQuestion];
 
@@ -864,7 +902,7 @@ async function nextQuestion() {
   locked = true;
 
   const score = answers.reduce(
-    (s, a, i) => s + (a === levels[currentLevel].questions[i][2] ? 1 : 0),
+    (s, a, i) => s + (a === currentLevelQuestions[i][2] ? 1 : 0),
     0
   );
 
@@ -1042,6 +1080,7 @@ function restartLevel() {
   currentQuestion = 0;
   answers = [];
   remainingSeconds = QUESTION_SECONDS;
+  prepareLevelQuestions(currentLevel);
 
   renderLevels();
   startCountdown();

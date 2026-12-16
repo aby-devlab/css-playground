@@ -588,6 +588,27 @@ header{
   margin-top:20px;
 }
 
+/* SIGNATURE CRÉATEUR */
+.creator-credit{
+  margin-top:12px;
+  padding-top:14px;
+  border-top:1px solid #293957;
+  color:#9eacc7;
+  letter-spacing:.2px;
+}
+
+.creator-credit strong{
+  color:var(--cyan);
+  text-shadow:0 0 12px #56d8e855;
+}
+
+.creator-credit span{
+  display:inline-block;
+  margin-top:4px;
+  font-size:11px;
+  color:#74839e;
+}
+
 .timer-panel{
   display:flex;
   align-items:center;
@@ -853,6 +874,11 @@ body.game-active #homeScreen{display:none}
   animation:gameEnter .4s ease both;
 }
 
+/* MASQUER LE HALL OF FAME PENDANT UNE PARTIE */
+body.game-active #hall{
+  display:none!important;
+}
+
 .hall-head{
   display:flex;
   justify-content:space-between;
@@ -1062,7 +1088,16 @@ body.game-active #homeScreen{display:none}
 </div>
 
 <div class="footer" id="connectionStatus">Classement partagé : configuration Supabase requise.</div>
-<div class="footer">Git Quest · Entraînement pédagogique · Les commandes sont présentées dans leur usage courant.</div>
+
+<div class="footer">
+  Git Quest · Entraînement pédagogique · Les commandes sont présentées dans leur usage courant.
+</div>
+
+<div class="footer creator-credit">
+  Crafted with ☕, 💻 and a little AI magic by <strong>Akli B.Y</strong> 🤖
+  <br>
+  <span>Human creativity, AI assistance… and a suspicious amount of elbow grease.</span>
+</div>
 
 </div>
 

@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -252,6 +253,37 @@ function changeUsername(){
  window.scrollTo({top:0,behavior:'smooth'});
 }
 
+/* Prépare une copie des questions avec les propositions mélangées.
+   L'index de la bonne réponse est recalculé après chaque mélange. */
+let sessionQuestions = [];
+
+function prepareSessionQuestions(){
+ sessionQuestions = levels.map(level =>
+  level.questions.map(q => {
+   const options = q[1].map((text,index) => ({
+    text,
+    originalIndex:index
+   }));
+
+   for(let i=options.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [options[i],options[j]]=[options[j],options[i]];
+   }
+
+   const correctIndex=options.findIndex(
+    option=>option.originalIndex===q[2]
+   );
+
+   return [
+    q[0],
+    options.map(option=>option.text),
+    correctIndex,
+    q[3]
+   ];
+  })
+ );
+}
+
 async function startGame(){
  const value=$('usernameInput').value.trim().replace(/\s+/g,' ')||playerName;
 
@@ -278,6 +310,9 @@ async function startGame(){
  locked=false;
  totalElapsedBeforeSession=0;
  sessionStartedAt=0;
+
+ /* Nouveau mélange pour chaque nouvelle partie. */
+ prepareSessionQuestions();
 
  if(supabaseReady()){
   setConnection('Connexion au classement partagé…');
@@ -586,7 +621,7 @@ function renderGame(){
   return;
  }
  if(completed[currentLevel]&&currentQuestion===10){showResult(scores[currentLevel]);return;}
- const q=l.questions[currentQuestion],answered=answers[currentQuestion]!==undefined,selected=answers[currentQuestion];
+ const q=sessionQuestions[currentLevel][currentQuestion],answered=answers[currentQuestion]!==undefined,selected=answers[currentQuestion];
  const feedbackTitle=answered?(selected===-1?'⌛ Temps écoulé !':selected===q[2]?'✓ Bonne réponse !':'✕ Pas tout à fait…'):'';
  g.innerHTML=`<div class="game-head"><div><h3>Niveau ${String(currentLevel+1).padStart(2,'0')} — ${l.title}</h3><p>${l.desc}</p></div><div class="top-pill">⭐ ${currentLevel*100+(scores.slice(0,currentLevel).reduce((a,b)=>a+(b||0),0))} XP</div></div>
  <div class="progress-wrap"><div class="progress" style="width:${currentQuestion*10}%"></div></div>
@@ -624,7 +659,7 @@ async function nextQuestion(){
  stopQuestionTimer();
  if(currentQuestion<9){currentQuestion++;remainingSeconds=QUESTION_SECONDS;renderGame();return;}
  locked=true;
- const score=answers.reduce((s,a,i)=>s+(a===levels[currentLevel].questions[i][2]?1:0),0);
+ const score=answers.reduce((s,a,i)=>s+(a===sessionQuestions[currentLevel][i][2]?1:0),0);
  scores[currentLevel]=score;
  completed[currentLevel]=score>=7;
  currentQuestion=10;

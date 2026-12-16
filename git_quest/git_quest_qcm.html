@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -7,31 +6,129 @@
 <title>Git Quest — Le défi des 10 niveaux</title>
 <style>
 :root{--bg:#0b1020;--panel:#121a2e;--panel2:#18243d;--line:#293957;--text:#edf3ff;--muted:#9eacc7;--cyan:#56d8e8;--green:#65dda1;--red:#ff7185;--gold:#ffd166}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#17284a 0,transparent 42%),radial-gradient(ellipse at 90% 100%,#102c38 0,transparent 38%),var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
-button{font:inherit;cursor:pointer}.wrap{width:min(1080px,94%);margin:auto;padding:28px 0 56px}
-header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:26px}.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#f05033,#ff9b61);display:grid;place-items:center;font-weight:900;color:white;font-size:22px;box-shadow:0 8px 30px #f0503338}.brand h1{font-size:20px;margin:0;letter-spacing:.3px}.brand p{margin:0;color:var(--muted);font-size:12px}.top-pill{border:1px solid var(--line);background:#101a2d;padding:8px 13px;border-radius:999px;color:var(--muted);font-size:13px}
-.hero{padding:30px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(135deg,#172640eF,#111a2ceF);box-shadow:0 18px 60px #0004;margin-bottom:22px}.eyebrow{color:var(--cyan);font-weight:750;font-size:12px;letter-spacing:2px;text-transform:uppercase}.hero h2{font-size:clamp(27px,5vw,43px);line-height:1.1;margin:10px 0}.hero p{color:var(--muted);max-width:700px;margin:0}.hero-stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.stat{background:#0d1729;border:1px solid var(--line);padding:10px 14px;border-radius:12px;color:var(--muted);font-size:13px}.stat strong{color:var(--text);font-size:17px;display:block}
-.layout{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}.side,.game{background:#111a2c;border:1px solid var(--line);border-radius:18px;padding:18px}.side h3{margin:0 0 12px;font-size:15px}.level-list{display:grid;gap:8px}.level{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px;border:1px solid transparent;border-radius:12px;background:#17233a;color:var(--text);transition:.2s}.level:hover{border-color:#45617e}.level.active{border-color:var(--cyan);background:#173346}.level.done{border-color:#286b58}.level-num{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:#253653;color:var(--cyan);font-weight:800;font-size:13px;flex:none}.level.done .level-num{background:#174a3b;color:var(--green)}.level-info{min-width:0;flex:1}.level-info strong{display:block;font-size:12px}.level-info small{color:var(--muted);font-size:11px}.level-mark{color:var(--green)}
-.game{min-height:560px}.game-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:15px}.game-head h3{margin:0;font-size:19px}.game-head p{margin:3px 0 0;color:var(--muted);font-size:12px}.progress-wrap{height:7px;background:#26334c;border-radius:99px;overflow:hidden;margin:14px 0 22px}.progress{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--green));border-radius:99px;transition:width .3s}.q-meta{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:12px}.question{font-size:clamp(18px,2.5vw,23px);font-weight:700;line-height:1.35;margin:0 0 20px}.options{display:grid;gap:10px}.option{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#17243b;border:1px solid #2a3b59;color:var(--text);padding:13px 15px;border-radius:13px;transition:.18s}.option:hover:not(:disabled){border-color:var(--cyan);transform:translateY(-1px);background:#1b2d48}.letter{width:28px;height:28px;border-radius:8px;background:#263a58;display:grid;place-items:center;color:var(--cyan);font-weight:800;flex:none}.option.correct{border-color:var(--green);background:#143629}.option.correct .letter{background:#1e674b;color:#fff}.option.wrong{border-color:var(--red);background:#3a202c}.option.wrong .letter{background:#873c4c;color:#fff}.option:disabled{cursor:default}.feedback{display:none;margin-top:17px;padding:15px;border-radius:13px;border:1px solid var(--line);background:#0d1728}.feedback.show{display:block}.feedback.good{border-color:#286b58}.feedback.bad{border-color:#814252}.feedback strong{display:block;margin-bottom:4px}.feedback p{margin:0;color:#c2cde0;font-size:14px}.actions{display:flex;justify-content:space-between;gap:10px;margin-top:20px}.btn{border:1px solid var(--line);background:#1a2943;color:var(--text);padding:11px 17px;border-radius:11px;font-weight:700}.btn.primary{background:linear-gradient(135deg,#16a6b8,#238b9c);border:0;color:#06151b}.btn:disabled{opacity:.4;cursor:not-allowed}.empty{text-align:center;padding:45px 12px}.empty .big{font-size:46px}.empty h3{font-size:25px;margin:10px 0}.empty p{color:var(--muted);max-width:480px;margin:0 auto 20px}.result{text-align:center;padding:34px 12px}.result .medal{font-size:55px}.result h2{font-size:28px;margin:8px 0}.result p{color:var(--muted)}.score-big{font-size:48px;font-weight:900;color:var(--cyan);margin:10px}.result-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:20px}.footer{text-align:center;color:#74839e;font-size:12px;margin-top:20px}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 15% 0%,#17284a 0,transparent 42%),radial-gradient(ellipse at 90% 100%,#102c38 0,transparent 38%),var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+button{font:inherit;cursor:pointer}
+.wrap{width:min(1080px,94%);margin:auto;padding:28px 0 56px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:26px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#f05033,#ff9b61);display:grid;place-items:center;font-weight:900;color:white;font-size:22px;box-shadow:0 8px 30px #f0503338}
+.brand h1{font-size:20px;margin:0;letter-spacing:.3px}
+.brand p{margin:0;color:var(--muted);font-size:12px}
+.top-pill{border:1px solid var(--line);background:#101a2d;padding:8px 13px;border-radius:999px;color:var(--muted);font-size:13px}
+.hero{padding:30px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(135deg,#172640eF,#111a2ceF);box-shadow:0 18px 60px #0004;margin-bottom:22px}
+.eyebrow{color:var(--cyan);font-weight:750;font-size:12px;letter-spacing:2px;text-transform:uppercase}
+.hero h2{font-size:clamp(27px,5vw,43px);line-height:1.1;margin:10px 0}
+.hero p{color:var(--muted);max-width:700px;margin:0}
+.hero-stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.stat{background:#0d1729;border:1px solid var(--line);padding:10px 14px;border-radius:12px;color:var(--muted);font-size:13px}
+.stat strong{color:var(--text);font-size:17px;display:block}
+.layout{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}
+.side,.game{background:#111a2c;border:1px solid var(--line);border-radius:18px;padding:18px}
+.side h3{margin:0 0 12px;font-size:15px}
+.level-list{display:grid;gap:8px}
+.level{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px;border:1px solid transparent;border-radius:12px;background:#17233a;color:var(--text);transition:.2s}
+.level:hover{border-color:#45617e}
+.level.active{border-color:var(--cyan);background:#173346}
+.level.done{border-color:#286b58}
+.level-num{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:#253653;color:var(--cyan);font-weight:800;font-size:13px;flex:none}
+.level.done .level-num{background:#174a3b;color:var(--green)}
+.level-info{min-width:0;flex:1}
+.level-info strong{display:block;font-size:12px}
+.level-info small{color:var(--muted);font-size:11px}
+.level-mark{color:var(--green)}
+.game{min-height:560px}
+.game-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:15px}
+.game-head h3{margin:0;font-size:19px}
+.game-head p{margin:3px 0 0;color:var(--muted);font-size:12px}
+.progress-wrap{height:7px;background:#26334c;border-radius:99px;overflow:hidden;margin:14px 0 22px}
+.progress{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--green));border-radius:99px;transition:width .3s}
+.q-meta{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:12px}
+.question{font-size:clamp(18px,2.5vw,23px);font-weight:700;line-height:1.35;margin:0 0 20px}
+.options{display:grid;gap:10px}
+.option{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#17243b;border:1px solid #2a3b59;color:var(--text);padding:13px 15px;border-radius:13px;transition:.18s}
+.option:hover:not(:disabled){border-color:var(--cyan);transform:translateY(-1px);background:#1b2d48}
+.letter{width:28px;height:28px;border-radius:8px;background:#263a58;display:grid;place-items:center;color:var(--cyan);font-weight:800;flex:none}
+.option.correct{border-color:var(--green);background:#143629}
+.option.correct .letter{background:#1e674b;color:#fff}
+.option.wrong{border-color:var(--red);background:#3a202c}
+.option.wrong .letter{background:#873c4c;color:#fff}
+.option:disabled{cursor:default}
+.feedback{display:none;margin-top:17px;padding:15px;border-radius:13px;border:1px solid var(--line);background:#0d1728}
+.feedback.show{display:block}
+.feedback.good{border-color:#286b58}
+.feedback.bad{border-color:#814252}
+.feedback strong{display:block;margin-bottom:4px}
+.feedback p{margin:0;color:#c2cde0;font-size:14px}
+.actions{display:flex;justify-content:space-between;gap:10px;margin-top:20px}
+.btn{border:1px solid var(--line);background:#1a2943;color:var(--text);padding:11px 17px;border-radius:11px;font-weight:700}
+.btn.primary{background:linear-gradient(135deg,#16a6b8,#238b9c);border:0;color:#06151b}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.empty{text-align:center;padding:45px 12px}
+.empty .big{font-size:46px}
+.empty h3{font-size:25px;margin:10px 0}
+.empty p{color:var(--muted);max-width:480px;margin:0 auto 20px}
+.result{text-align:center;padding:34px 12px}
+.result .medal{font-size:55px}
+.result h2{font-size:28px;margin:8px 0}
+.result p{color:var(--muted)}
+.score-big{font-size:48px;font-weight:900;color:var(--cyan);margin:10px}
+.result-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:20px}
+.footer{text-align:center;color:#74839e;font-size:12px;margin-top:20px}
 .timer-panel{display:flex;align-items:center;gap:12px;margin:8px 0 18px;padding:10px 12px;border:1px solid var(--line);background:#0d1729;border-radius:13px}
 .timer-readout{min-width:58px;text-align:center;font-weight:900;font-variant-numeric:tabular-nums;font-size:18px;color:#65dda1}
 .timer-track{height:12px;flex:1;background:#26334c;border-radius:99px;overflow:hidden;box-shadow:inset 0 1px 3px #0008}
 .timer-fill{height:100%;width:100%;border-radius:99px;background:#65dda1;transition:width .1s linear,background .25s}
-.timer-fill.warning{background:#ffd166}.timer-fill.danger{background:#ff536b}
-.home-start{display:flex;flex-direction:column;align-items:center;gap:9px;margin-top:26px}.home-start .btn{min-width:240px;padding:14px 24px;font-size:16px;letter-spacing:.4px;box-shadow:0 8px 28px #16a6b844}.home-hint{font-size:12px;color:var(--muted)}body:not(.game-active) .layout,body:not(.game-active) #connectionStatus{display:none!important}body.game-active #homeScreen{display:none}.start-panel{text-align:center;padding:60px 15px}.start-panel .start-icon{font-size:58px}.start-panel h2{font-size:30px;margin:10px 0}.start-panel p{color:var(--muted);max-width:490px;margin:0 auto 22px}
-.countdown-overlay{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:#050a14ed;backdrop-filter:blur(8px)}.countdown-overlay.show{display:grid}.countdown-word{font-size:clamp(56px,15vw,120px);font-weight:1000;letter-spacing:5px;color:var(--cyan);text-shadow:0 0 35px #56d8e899;animation:countPop .65s ease both}.countdown-word.go{color:var(--green);text-shadow:0 0 45px #65dda1aa}@keyframes countPop{0%{opacity:0;transform:scale(.45)}45%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
-.feedback.timeout{border-color:#a54a55;background:#321923}.timer-label{font-size:11px;color:var(--muted);white-space:nowrap}
+.timer-fill.warning{background:#ffd166}
+.timer-fill.danger{background:#ff536b}
+.home-start{display:flex;flex-direction:column;align-items:center;gap:9px;margin-top:26px}
+.home-start .btn{min-width:240px;padding:14px 24px;font-size:16px;letter-spacing:.4px;box-shadow:0 8px 28px #16a6b844}
+.home-hint{font-size:12px;color:var(--muted)}
+body:not(.game-active) .layout,body:not(.game-active) #connectionStatus{display:none!important}
+body.game-active #homeScreen{display:none}
+.start-panel{text-align:center;padding:60px 15px}
+.start-panel .start-icon{font-size:58px}
+.start-panel h2{font-size:30px;margin:10px 0}
+.start-panel p{color:var(--muted);max-width:490px;margin:0 auto 22px}
+.countdown-overlay{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:#050a14ed;backdrop-filter:blur(8px)}
+.countdown-overlay.show{display:grid}
+.countdown-word{font-size:clamp(56px,15vw,120px);font-weight:1000;letter-spacing:5px;color:var(--cyan);text-shadow:0 0 35px #56d8e899;animation:countPop .65s ease both}
+.countdown-word.go{color:var(--green);text-shadow:0 0 45px #65dda1aa}
+@keyframes countPop{0%{opacity:0;transform:scale(.45)}45%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+.feedback.timeout{border-color:#a54a55;background:#321923}
+.timer-label{font-size:11px;color:var(--muted);white-space:nowrap}
 @media(max-width:800px){.layout{grid-template-columns:1fr}.side{order:2}.game{order:1}.level-list{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding:23px}.game{min-height:unset}}
 @media(max-width:480px){.level-list{grid-template-columns:1fr}.wrap{padding-top:16px}.top-pill{display:none}.actions .btn{padding:10px 12px;font-size:13px}}
-.user-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}.user-chip{border:1px solid var(--line);background:#101a2d;padding:8px 12px;border-radius:999px;color:var(--cyan);font-size:13px}.btn.small{padding:8px 12px;font-size:13px}.connection{font-size:12px;color:var(--muted);margin-top:8px}.connection.ok{color:var(--green)}.connection.err{color:var(--red)}
-.overlay{position:fixed;inset:0;z-index:20;background:#050a14eF;display:grid;place-items:center;padding:18px}.dialog{width:min(480px,100%);background:#121d32;border:1px solid #36506e;border-radius:20px;padding:27px;box-shadow:0 25px 90px #0009}.dialog h2{margin:5px 0 8px;font-size:26px}.dialog p{color:var(--muted);font-size:14px}.dialog input{width:100%;padding:13px 14px;border-radius:11px;border:1px solid #38506e;background:#0b1425;color:var(--text);font:inherit;margin:9px 0 14px;outline:none}.dialog input:focus{border-color:var(--cyan)}.dialog .btn{width:100%}.hall{margin-top:20px;background:#111a2c;border:1px solid var(--line);border-radius:18px;padding:20px;display:none}.hall.show{display:block}.hall-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.hall h3{margin:0}.hall table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}.hall th,.hall td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}.hall th{color:var(--muted);font-size:11px;text-transform:uppercase}.hall td:first-child{font-weight:800;color:var(--gold)}.hall-empty{color:var(--muted);padding:18px 0}.setup-note{font-size:12px!important;background:#0b1425;padding:10px;border-radius:10px}
+.user-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.user-chip{border:1px solid var(--line);background:#101a2d;padding:8px 12px;border-radius:999px;color:var(--cyan);font-size:13px}
+.btn.small{padding:8px 12px;font-size:13px}
+.connection{font-size:12px;color:var(--muted);margin-top:8px}
+.connection.ok{color:var(--green)}
+.connection.err{color:var(--red)}
+.overlay{position:fixed;inset:0;z-index:20;background:#050a14eF;display:none;place-items:center;padding:18px}
+.dialog{width:min(480px,100%);background:#121d32;border:1px solid #36506e;border-radius:20px;padding:27px;box-shadow:0 25px 90px #0009}
+.dialog h2{margin:5px 0 8px;font-size:26px}
+.dialog p{color:var(--muted);font-size:14px}
+.dialog input{width:100%;padding:13px 14px;border-radius:11px;border:1px solid #38506e;background:#0b1425;color:var(--text);font:inherit;margin:9px 0 14px;outline:none}
+.dialog input:focus{border-color:var(--cyan)}
+.dialog .btn{width:100%}
+.hall{margin-top:20px;background:#111a2c;border:1px solid var(--line);border-radius:18px;padding:20px;display:none}
+.hall.show{display:block}
+.hall-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.hall h3{margin:0}
+.hall table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}
+.hall th,.hall td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+.hall th{color:var(--muted);font-size:11px;text-transform:uppercase}
+.hall td:first-child{font-weight:800;color:var(--gold)}
+.hall-empty{color:var(--muted);padding:18px 0}
+.setup-note{font-size:12px!important;background:#0b1425;padding:10px;border-radius:10px}
 @media(max-width:520px){.hall{overflow-x:auto}.hall table{min-width:420px}.user-tools{justify-content:flex-start}}
 .result .appreciation{max-width:650px;margin:12px auto 18px;padding:15px 18px;border:1px solid #36506e;border-radius:14px;background:linear-gradient(135deg,#14243a,#102d35);color:#dcecff;font-size:15px}
 .result .appreciation strong{display:block;color:var(--cyan);font-size:17px;margin-bottom:4px}
 .result.perfect .appreciation{border-color:#8c6a2a;background:linear-gradient(135deg,#332b19,#173a35)}
 .result.perfect .appreciation strong{color:var(--gold)}
 .confetti-layer{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden}
-.confetti-piece{position:absolute;top:-24px;width:10px;height:16px;border-radius:2px;opacity:0;animation:confettiFall var(--duration) cubic-bezier(.2,.7,.3,1) var(--delay) forwards;transform:rotate(var(--rotation));}
+.confetti-piece{position:absolute;top:-24px;width:10px;height:16px;border-radius:2px;opacity:0;animation:confettiFall var(--duration) cubic-bezier(.2,.7,.3,1) var(--delay) forwards;transform:rotate(var(--rotation))}
 @keyframes confettiFall{0%{opacity:0;transform:translate3d(0,-20px,0) rotate(0deg)}8%{opacity:1}100%{opacity:0;transform:translate3d(var(--drift),110vh,0) rotate(var(--spin))}}
 @media(prefers-reduced-motion:reduce){.confetti-piece{animation:none;display:none}}
 </style>
@@ -39,7 +136,10 @@ header{display:flex;justify-content:space-between;align-items:center;gap:16px;ma
 <body>
 <div class="wrap">
 <header>
-<div class="brand"><div class="logo">git</div><div><h1>GIT QUEST</h1><p>Le parcours du versionnement</p></div></div>
+<div class="brand">
+<div class="logo">git</div>
+<div><h1>GIT QUEST</h1><p>Le parcours du versionnement</p></div>
+</div>
 <div class="user-tools">
 <span class="user-chip" id="userChip">Joueur : —</span>
 <button class="btn small" id="changeUsernameBtn" onclick="changeUsername()">✏️ Changer de pseudo</button>
@@ -47,6 +147,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:16px;ma
 <span class="top-pill">100 questions · 10 niveaux</span>
 </div>
 </header>
+
 <section class="hero" id="homeScreen">
 <div class="eyebrow">Mission : devenir autonome</div>
 <h2>Prêt à relever le défi Git & GitHub ?</h2>
@@ -62,14 +163,17 @@ header{display:flex;justify-content:space-between;align-items:center;gap:16px;ma
 <div class="home-hint">10 niveaux · 100 questions · 20 secondes par question</div>
 </div>
 </section>
+
 <section class="hall" id="hall">
 <div class="hall-head"><h3>🏆 Hall of Fame — Top 10</h3><button class="btn small" onclick="loadHall()">↻ Actualiser</button></div>
 <div id="hallContent" class="hall-empty">Chargement du classement…</div>
 </section>
+
 <div class="layout">
 <aside class="side"><h3>CARTE DE PROGRESSION</h3><div class="level-list" id="levelList"></div></aside>
 <main class="game" id="game"></main>
 </div>
+
 <div class="footer" id="connectionStatus">Classement partagé : configuration Supabase requise.</div>
 <div class="footer">Git Quest · Entraînement pédagogique · Les commandes sont présentées dans leur usage courant.</div>
 </div>
@@ -84,6 +188,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:16px;ma
 <p class="setup-note">Prépare-toi à relever les défis Git et GitHub, gagner de l’XP et gravir les 10 niveaux pour devenir un véritable maître du versioning !</p>
 </div>
 </div>
+
 <div class="countdown-overlay" id="countdownOverlay"><div class="countdown-word" id="countdownWord">READY</div></div>
 
 <script>
@@ -103,10 +208,16 @@ function setConnection(message,kind=''){
  if(el){el.textContent=message;el.className='footer '+kind;}
 }
 
+/* START vérifie d'abord si un pseudo existe. */
 function launchFromHome(){
- showWelcomeScreen();
+ if(!playerName){
+  showWelcomeScreen();
+  return;
+ }
+ startGame();
 }
 
+/* Affiche l'identification uniquement à la demande. */
 function showWelcomeScreen(){
  stopQuestionTimer();
  countdownTimeouts.forEach(clearTimeout);
@@ -119,12 +230,31 @@ function showWelcomeScreen(){
  setTimeout(()=>$('usernameInput').focus(),100);
 }
 
+/* Changer de joueur déconnecte le joueur actuel et revient à l'accueil.
+   La fenêtre d'identification ne s'ouvre pas ici : elle apparaîtra au prochain START. */
 function changeUsername(){
- showWelcomeScreen();
+ stopQuestionTimer();
+ countdownTimeouts.forEach(clearTimeout);
+ countdownTimeouts=[];
+ $('countdownOverlay').classList.remove('show');
+
+ playerName='';
+ localStorage.removeItem('gitquest_username');
+
+ $('usernameInput').value='';
+ $('userChip').textContent='Joueur : —';
+ $('welcomeScreen').style.display='none';
+
+ gameStarted=false;
+ document.body.classList.remove('game-active');
+
+ setConnection('Choisis un nouveau joueur en appuyant sur START.');
+ window.scrollTo({top:0,behavior:'smooth'});
 }
 
 async function startGame(){
  const value=$('usernameInput').value.trim().replace(/\s+/g,' ')||playerName;
+
  if(value.length<2){
   alert('Le pseudo doit contenir au moins 2 caractères.');
   $('usernameInput').focus();
@@ -140,7 +270,6 @@ async function startGame(){
  $('welcomeScreen').style.display='none';
  $('userChip').textContent='Joueur : '+playerName;
 
- // Réinitialiser les données de progression avant de charger celles du nouveau pseudo.
  scores=Array(10).fill(null);
  completed=Array(10).fill(false);
  currentLevel=0;
@@ -148,6 +277,7 @@ async function startGame(){
  answers=[];
  locked=false;
  totalElapsedBeforeSession=0;
+ sessionStartedAt=0;
 
  if(supabaseReady()){
   setConnection('Connexion au classement partagé…');
@@ -179,14 +309,18 @@ function startCountdown(){
  countdownTimeouts=[];
  document.body.classList.add('game-active');
  $('welcomeScreen').style.display='none';
+
  const overlay=$('countdownOverlay'),word=$('countdownWord');
  overlay.classList.add('show');
+
  const sequence=['READY','3','2','1','GO!'];
  let index=0;
+
  function showNext(){
   word.textContent=sequence[index];
   word.className='countdown-word'+(sequence[index]==='GO!'?' go':'');
   index++;
+
   if(index<sequence.length){
    countdownTimeouts.push(setTimeout(showNext,sequence[index-1]==='READY'?650:700));
   }else{
@@ -297,14 +431,17 @@ function toggleHall(){
  el.classList.toggle('show');
  if(el.classList.contains('show'))loadHall();
 }
+
 function escapeHTML(v){
  return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+
 function formatTime(sec){
  sec=Number(sec)||0;
  return Math.floor(sec/60)+' min '+(sec%60)+' s';
 }
 
+/* LES 10 NIVEAUX ET LEURS 100 QUESTIONS */
 const levels = [
 {title:"Premiers pas",desc:"Découvrir Git et le versionnement",questions:[
 ["À quoi sert principalement Git ?",["Créer des pages web","Suivre l’historique des modifications d’un projet","Héberger un site web","Remplacer un système d’exploitation"],1,"Git est un système de gestion de versions : il conserve l’évolution des fichiers et permet de retrouver ou comparer des états du projet."],
@@ -537,13 +674,14 @@ function showFinal(){
  g.innerHTML=`<div class="result"><div class="medal">🏆</div><div class="eyebrow">MISSION ACCOMPLIE</div><h2>Tu as terminé Git Quest !</h2><div class="score-big">${total}/100</div><p>${total>=90?'Maîtrise remarquable !':total>=75?'Très bon parcours !':total>=60?'Bon socle de compétences.':'Tu as parcouru les 10 niveaux : continue à pratiquer pour consolider tes acquis.'}</p><div class="hero-stats" style="justify-content:center">${scores.map((s,i)=>`<div class="stat"><strong>${s===null?'—':s+'/10'}</strong>Niveau ${i+1}</div>`).join('')}</div><div class="result-actions"><button class="btn primary" onclick="location.reload()">Recommencer toute la mission</button></div></div>`;
 }
 
-// Initialisation : afficher systématiquement l'écran d'identification.
-// Le pseudo enregistré est proposé automatiquement.
+/* Initialisation : l'identification reste cachée.
+   Elle sera affichée uniquement si le joueur appuie sur START sans pseudo enregistré. */
 renderLevels();
 renderGame();
+
 $('usernameInput').value=playerName;
 $('userChip').textContent=playerName?'Joueur : '+playerName:'Joueur : —';
-$('welcomeScreen').style.display='grid';
+$('welcomeScreen').style.display='none';
 </script>
 </body>
 </html>

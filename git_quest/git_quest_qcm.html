@@ -147,6 +147,7 @@ body.game-active #homeScreen{display:none}
 <span class="user-chip" id="userChip">Joueur : —</span>
 <button class="btn small" id="changeUsernameBtn" onclick="changeUsername()">✏️ Changer de pseudo</button>
 <button class="btn small" onclick="toggleHall()">🏆 Hall of Fame</button>
+<button class="btn small" id="soundToggleBtn" onclick="toggleSound()" aria-label="Désactiver les sons">🔊 Son activé</button>
 <span class="top-pill">100 questions · 10 niveaux</span>
 </div>
 </header>
@@ -236,6 +237,152 @@ let locked = false;
 
 const $ = id => document.getElementById(id);
 
+/* =====================================================
+   SYSTÈME AUDIO — TOUS LES EFFETS SONT SYNTHÉTISÉS
+   Aucun fichier audio externe nécessaire.
+===================================================== */
+
+let soundsEnabled = localStorage.getItem('gitquest_sound') !== 'off';
+let countdownAudioContext = null;
+let lastTimerWarningSecond = 0;
+
+function updateSoundButton() {
+  const btn = $('soundToggleBtn');
+  if (!btn) return;
+
+  btn.textContent = soundsEnabled ? '🔊 Son activé' : '🔇 Son désactivé';
+  btn.setAttribute(
+    'aria-label',
+    soundsEnabled ? 'Désactiver les sons' : 'Activer les sons'
+  );
+}
+
+function toggleSound() {
+  soundsEnabled = !soundsEnabled;
+  localStorage.setItem('gitquest_sound', soundsEnabled ? 'on' : 'off');
+  updateSoundButton();
+
+  // Le clic utilisateur permet aussi de réactiver le contexte audio.
+  if (soundsEnabled) {
+    initCountdownAudio();
+    playGameSound('correct');
+  }
+}
+
+function initCountdownAudio() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return null;
+
+  if (!countdownAudioContext) {
+    countdownAudioContext = new AudioContextClass();
+  }
+
+  if (countdownAudioContext.state === 'suspended') {
+    countdownAudioContext.resume().catch(() => {});
+  }
+
+  return countdownAudioContext;
+}
+
+/* Création d'une note avec enveloppe sonore. */
+function playTone(frequency, start, duration, options = {}) {
+  const audio = initCountdownAudio();
+  if (!audio) return;
+
+  const oscillator = audio.createOscillator();
+  const gain = audio.createGain();
+
+  oscillator.type = options.waveform || 'sine';
+  oscillator.frequency.setValueAtTime(frequency, start);
+
+  if (options.endFrequency) {
+    oscillator.frequency.exponentialRampToValueAtTime(
+      options.endFrequency,
+      start + duration
+    );
+  }
+
+  const volume = options.volume ?? 0.06;
+
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+  oscillator.connect(gain);
+  gain.connect(audio.destination);
+
+  oscillator.start(start);
+  oscillator.stop(start + duration + 0.025);
+}
+
+/* Sons de jeu : correct, wrong, timeout, warning, levelPassed, perfect. */
+function playGameSound(type) {
+  if (!soundsEnabled) return;
+
+  const audio = initCountdownAudio();
+  if (!audio) return;
+
+  const now = audio.currentTime;
+
+  switch (type) {
+    case 'correct':
+      // Petit son cristallin et positif.
+      playTone(880, now, 0.13, {volume:0.045});
+      playTone(1174.66, now + 0.085, 0.2, {volume:0.055});
+      break;
+
+    case 'wrong':
+      // Son grave, court et non agressif.
+      playTone(260, now, 0.17, {
+        waveform:'triangle',
+        endFrequency:185,
+        volume:0.045
+      });
+      break;
+
+    case 'warning':
+      // Petit bip d'alerte.
+      playTone(740, now, 0.09, {
+        waveform:'square',
+        volume:0.025
+      });
+      break;
+
+    case 'timeout':
+      // Signal distinct lorsque le temps est écoulé.
+      playTone(420, now, 0.18, {
+        waveform:'triangle',
+        endFrequency:240,
+        volume:0.05
+      });
+      playTone(240, now + 0.17, 0.22, {
+        waveform:'triangle',
+        volume:0.04
+      });
+      break;
+
+    case 'levelPassed':
+      // Petite fanfare ascendante.
+      [523.25,659.25,783.99,1046.5].forEach((freq,i) => {
+        playTone(freq, now + i * 0.12, 0.22, {
+          waveform:'triangle',
+          volume:0.055
+        });
+      });
+      break;
+
+    case 'perfect':
+      // Célébration spéciale du 10/10.
+      [523.25,659.25,783.99,1046.5,1318.51].forEach((freq,i) => {
+        playTone(freq, now + i * 0.105, 0.32, {
+          waveform:'sine',
+          volume:0.065
+        });
+      });
+      break;
+  }
+}
+
 /* RANDOMISATION : questions et propositions à chaque nouvelle tentative. */
 function shuffleArray(array) {
   const shuffled = [...array];
@@ -255,7 +402,6 @@ function prepareLevelQuestions(levelIndex) {
   }
 
   currentLevelQuestions = shuffleArray(levels[levelIndex].questions).map(question => {
-    // On conserve l'index d'origine pour retrouver la bonne réponse sans ambiguïté.
     const shuffledOptions = shuffleArray(
       question[1].map((text, originalIndex) => ({ text, originalIndex }))
     );
@@ -295,11 +441,8 @@ async function loadQuestions() {
     }
 
     const content = await response.text();
-
-    // questions.txt doit contenir directement le tableau JavaScript.
     levels = new Function('"use strict"; return (' + content.trim() + ')')();
 
-    // Vérification de la structure des données.
     if (
       !Array.isArray(levels) ||
       levels.length !== 10 ||
@@ -323,7 +466,6 @@ async function loadQuestions() {
     }
 
     questionsLoaded = true;
-
     renderLevels();
     renderGame();
 
@@ -348,7 +490,6 @@ async function loadQuestions() {
   }
 }
 
-/* START vérifie d'abord si un pseudo existe. */
 function launchFromHome() {
   if (!questionsLoaded) {
     alert('Les questions ne sont pas encore chargées. Réessaie dans quelques secondes.');
@@ -363,7 +504,6 @@ function launchFromHome() {
   startGame();
 }
 
-/* Affiche l'identification uniquement à la demande. */
 function showWelcomeScreen() {
   stopQuestionTimer();
 
@@ -381,7 +521,6 @@ function showWelcomeScreen() {
   setTimeout(() => $('usernameInput').focus(), 100);
 }
 
-/* Changer de joueur. */
 function changeUsername() {
   stopQuestionTimer();
 
@@ -469,8 +608,6 @@ async function startGame() {
     return;
   }
 
-  // La progression peut avoir restauré un niveau différent du premier.
-  // On mélange donc seulement après la restauration.
   prepareLevelQuestions(currentLevel);
   startCountdown();
 }
@@ -487,21 +624,10 @@ function stopQuestionTimer() {
   }
 }
 
-// Sons du compte à rebours : synthétisés par le navigateur, sans fichier audio externe.
-let countdownAudioContext = null;
-
-function initCountdownAudio() {
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) return null;
-
-  if (!countdownAudioContext) countdownAudioContext = new AudioContextClass();
-  if (countdownAudioContext.state === 'suspended') {
-    countdownAudioContext.resume().catch(() => {});
-  }
-  return countdownAudioContext;
-}
-
+/* Sons du compte à rebours READY — 3 — 2 — 1 — GO! */
 function playCountdownSound(label) {
+  if (!soundsEnabled) return;
+
   const audio = initCountdownAudio();
   if (!audio) return;
 
@@ -525,23 +651,19 @@ function playCountdownSound(label) {
   }
 
   frequencies.forEach((frequency, index) => {
-    const oscillator = audio.createOscillator();
-    const gain = audio.createGain();
-    const start = now + (label === 'GO!' ? index * 0.045 : label === 'READY' ? index * 0.13 : 0);
-    oscillator.type = waveform;
-    oscillator.frequency.setValueAtTime(frequency, start);
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(volume, start + 0.018);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-    oscillator.connect(gain);
-    gain.connect(audio.destination);
-    oscillator.start(start);
-    oscillator.stop(start + duration + 0.02);
+    const start = now + (
+      label === 'GO!' ? index * 0.045 :
+      label === 'READY' ? index * 0.13 : 0
+    );
+
+    playTone(frequency, start, duration, {
+      waveform,
+      volume
+    });
   });
 }
 
 function startCountdown() {
-  // Le contexte audio est réveillé depuis le clic de l'utilisateur.
   initCountdownAudio();
 
   if (!questionsLoaded) {
@@ -917,6 +1039,7 @@ function startQuestionTimer() {
 
   remainingSeconds = QUESTION_SECONDS;
   questionDeadline = Date.now() + QUESTION_SECONDS * 1000;
+  lastTimerWarningSecond = 0;
 
   const paint = () => {
     const left = Math.max(0, (questionDeadline - Date.now()) / 1000);
@@ -935,8 +1058,22 @@ function startQuestionTimer() {
       fill.classList.toggle('danger', left <= 5);
     }
 
+    // Bips uniques à 5, 3 et 1 seconde.
+    const secondsLeft = Math.ceil(left);
+
+    if (
+      left > 0 &&
+      [5, 3, 1].includes(secondsLeft) &&
+      secondsLeft !== lastTimerWarningSecond
+    ) {
+      lastTimerWarningSecond = secondsLeft;
+      playGameSound('warning');
+    }
+
     if (left <= 0) {
       stopQuestionTimer();
+      playGameSound('timeout');
+
       answers[currentQuestion] = -1;
       renderGame();
 
@@ -956,6 +1093,12 @@ function answer(i) {
   if (!gameStarted || answers[currentQuestion] !== undefined) return;
 
   stopQuestionTimer();
+
+  const correctIndex = currentLevelQuestions[currentQuestion][2];
+
+  // Son selon la réponse sélectionnée.
+  playGameSound(i === correctIndex ? 'correct' : 'wrong');
+
   answers[currentQuestion] = i;
   renderGame();
 }
@@ -984,6 +1127,11 @@ async function nextQuestion() {
   currentQuestion = 10;
 
   renderLevels();
+
+  // La fanfare de réussite est réservée aux niveaux validés.
+  if (score >= 7) {
+    playGameSound('levelPassed');
+  }
 
   await saveLevelResult(currentLevel + 1, score);
 
@@ -1140,6 +1288,8 @@ function showResult(score) {
   `;
 
   if (score === 10) {
+    // Son spécial + confettis pour le sans-faute.
+    playGameSound('perfect');
     celebratePerfectScore();
   }
 }
@@ -1207,8 +1357,8 @@ $('userChip').textContent = playerName
   : 'Joueur : —';
 
 $('welcomeScreen').style.display = 'none';
+updateSoundButton();
 
-/* On charge les questions avant de lancer le jeu. */
 loadQuestions();
 </script>
 </body>

@@ -32,6 +32,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:16px;ma
 .level:hover{border-color:#45617e}
 .level.active{border-color:var(--cyan);background:#173346}
 .level.done{border-color:#286b58}
+.level:disabled{opacity:.55;cursor:not-allowed}
 .level-num{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:#253653;color:var(--cyan);font-weight:800;font-size:13px;flex:none}
 .level.done .level-num{background:#174a3b;color:var(--green)}
 .level-info{min-width:0;flex:1}
@@ -134,6 +135,7 @@ body.game-active #homeScreen{display:none}
 @media(prefers-reduced-motion:reduce){.confetti-piece{animation:none;display:none}}
 </style>
 </head>
+
 <body>
 <div class="wrap">
 <header>
@@ -171,8 +173,17 @@ body.game-active #homeScreen{display:none}
 </section>
 
 <div class="layout">
-<aside class="side"><h3>CARTE DE PROGRESSION</h3><div class="level-list" id="levelList"></div></aside>
-<main class="game" id="game"></main>
+<aside class="side">
+<h3>CARTE DE PROGRESSION</h3>
+<div class="level-list" id="levelList"></div>
+</aside>
+<main class="game" id="game">
+<div class="empty">
+<div class="big">⏳</div>
+<h3>Chargement des questions…</h3>
+<p>Préparation de ton aventure Git Quest.</p>
+</div>
+</main>
 </div>
 
 <div class="footer" id="connectionStatus">Classement partagé : configuration Supabase requise.</div>
@@ -190,533 +201,903 @@ body.game-active #homeScreen{display:none}
 </div>
 </div>
 
-<div class="countdown-overlay" id="countdownOverlay"><div class="countdown-word" id="countdownWord">READY</div></div>
+<div class="countdown-overlay" id="countdownOverlay">
+<div class="countdown-word" id="countdownWord">READY</div>
+</div>
 
 <script>
 const SUPABASE_URL = "https://olrfjnttapyrfhjzigzg.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_XLbHeTEQ6l9f6kGxb5ndkQ_ks8S8nDt";
 
 let playerName = localStorage.getItem('gitquest_username') || '';
-let startedAt = 0, sessionStartedAt = 0, totalElapsedBeforeSession = 0, gameStarted = false;
+let startedAt = 0;
+let sessionStartedAt = 0;
+let totalElapsedBeforeSession = 0;
+let gameStarted = false;
+
 const QUESTION_SECONDS = 20;
-let questionTimer = null, questionDeadline = 0, remainingSeconds = QUESTION_SECONDS, timeoutAdvance = null;
+
+let questionTimer = null;
+let questionDeadline = 0;
+let remainingSeconds = QUESTION_SECONDS;
+let timeoutAdvance = null;
 let countdownTimeouts = [];
 
-const supabaseReady = () => SUPABASE_URL.startsWith('https://') && !SUPABASE_URL.includes('VOTRE-PROJET') && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('VOTRE_CLE');
+let levels = [];
+let questionsLoaded = false;
 
-function setConnection(message,kind=''){
- const el=document.getElementById('connectionStatus');
- if(el){el.textContent=message;el.className='footer '+kind;}
+let currentLevel = 0;
+let currentQuestion = 0;
+let answers = [];
+let completed = Array(10).fill(false);
+let scores = Array(10).fill(null);
+let locked = false;
+
+const $ = id => document.getElementById(id);
+
+const supabaseReady = () =>
+  SUPABASE_URL.startsWith('https://') &&
+  !SUPABASE_URL.includes('VOTRE-PROJET') &&
+  SUPABASE_ANON_KEY &&
+  !SUPABASE_ANON_KEY.includes('VOTRE_CLE');
+
+function setConnection(message, kind = '') {
+  const el = $('connectionStatus');
+  if (el) {
+    el.textContent = message;
+    el.className = 'footer ' + kind;
+  }
+}
+
+/* CHARGEMENT DU FICHIER EXTERNE DES QUESTIONS */
+async function loadQuestions() {
+  const game = $('game');
+
+  try {
+    const response = await fetch('./questions.txt');
+
+    if (!response.ok) {
+      throw new Error('Erreur HTTP ' + response.status);
+    }
+
+    const content = await response.text();
+
+    // questions.txt doit contenir directement le tableau JavaScript.
+    levels = new Function('"use strict"; return (' + content.trim() + ')')();
+
+    // Vérification de la structure des données.
+    if (
+      !Array.isArray(levels) ||
+      levels.length !== 10 ||
+      levels.some(level =>
+        !Array.isArray(level.questions) ||
+        level.questions.length !== 10 ||
+        level.questions.some(q =>
+          !Array.isArray(q) ||
+          q.length !== 4 ||
+          typeof q[0] !== 'string' ||
+          !Array.isArray(q[1]) ||
+          q[1].length !== 4 ||
+          !Number.isInteger(q[2]) ||
+          q[2] < 0 ||
+          q[2] > 3 ||
+          typeof q[3] !== 'string'
+        )
+      )
+    ) {
+      throw new Error('Le fichier ne contient pas les 10 niveaux et les 100 questions attendus.');
+    }
+
+    questionsLoaded = true;
+
+    renderLevels();
+    renderGame();
+
+    setConnection('✓ Les 100 questions ont été chargées avec succès.', 'ok');
+
+  } catch (error) {
+    questionsLoaded = false;
+
+    game.innerHTML = `
+      <div class="empty">
+        <div class="big">⚠️</div>
+        <h3>Impossible de charger les questions</h3>
+        <p>${escapeHTML(error.message)}</p>
+        <p>Vérifie que le fichier <strong>questions.txt</strong> se trouve dans le même dossier que <strong>index.html</strong>.</p>
+        <p>Ouvre le projet avec Live Server ou depuis GitHub Pages.</p>
+        <button class="btn primary" onclick="loadQuestions()">↻ Réessayer</button>
+      </div>
+    `;
+
+    console.error('Git Quest — chargement des questions :', error);
+    setConnection('Erreur : impossible de charger questions.txt.', 'err');
+  }
 }
 
 /* START vérifie d'abord si un pseudo existe. */
-function launchFromHome(){
- if(!playerName){
-  showWelcomeScreen();
-  return;
- }
- startGame();
+function launchFromHome() {
+  if (!questionsLoaded) {
+    alert('Les questions ne sont pas encore chargées. Réessaie dans quelques secondes.');
+    return;
+  }
+
+  if (!playerName) {
+    showWelcomeScreen();
+    return;
+  }
+
+  startGame();
 }
 
 /* Affiche l'identification uniquement à la demande. */
-function showWelcomeScreen(){
- stopQuestionTimer();
- countdownTimeouts.forEach(clearTimeout);
- countdownTimeouts=[];
- $('countdownOverlay').classList.remove('show');
- gameStarted=false;
- document.body.classList.remove('game-active');
- $('usernameInput').value=playerName;
- $('welcomeScreen').style.display='grid';
- setTimeout(()=>$('usernameInput').focus(),100);
+function showWelcomeScreen() {
+  stopQuestionTimer();
+
+  countdownTimeouts.forEach(clearTimeout);
+  countdownTimeouts = [];
+
+  $('countdownOverlay').classList.remove('show');
+  gameStarted = false;
+
+  document.body.classList.remove('game-active');
+
+  $('usernameInput').value = playerName;
+  $('welcomeScreen').style.display = 'grid';
+
+  setTimeout(() => $('usernameInput').focus(), 100);
 }
 
-/* Changer de joueur déconnecte le joueur actuel et revient à l'accueil.
-   La fenêtre d'identification ne s'ouvre pas ici : elle apparaîtra au prochain START. */
-function changeUsername(){
- stopQuestionTimer();
- countdownTimeouts.forEach(clearTimeout);
- countdownTimeouts=[];
- $('countdownOverlay').classList.remove('show');
+/* Changer de joueur. */
+function changeUsername() {
+  stopQuestionTimer();
 
- playerName='';
- localStorage.removeItem('gitquest_username');
+  countdownTimeouts.forEach(clearTimeout);
+  countdownTimeouts = [];
 
- $('usernameInput').value='';
- $('userChip').textContent='Joueur : —';
- $('welcomeScreen').style.display='none';
+  $('countdownOverlay').classList.remove('show');
 
- gameStarted=false;
- document.body.classList.remove('game-active');
+  playerName = '';
+  localStorage.removeItem('gitquest_username');
 
- setConnection('Choisis un nouveau joueur en appuyant sur START.');
- window.scrollTo({top:0,behavior:'smooth'});
+  $('usernameInput').value = '';
+  $('userChip').textContent = 'Joueur : —';
+  $('welcomeScreen').style.display = 'none';
+
+  gameStarted = false;
+  document.body.classList.remove('game-active');
+
+  setConnection('Choisis un nouveau joueur en appuyant sur START.');
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-/* Prépare une copie des questions avec les propositions mélangées.
-   L'index de la bonne réponse est recalculé après chaque mélange. */
-let sessionQuestions = [];
-
-function prepareSessionQuestions(){
- sessionQuestions = levels.map(level =>
-  level.questions.map(q => {
-   const options = q[1].map((text,index) => ({
-    text,
-    originalIndex:index
-   }));
-
-   for(let i=options.length-1;i>0;i--){
-    const j=Math.floor(Math.random()*(i+1));
-    [options[i],options[j]]=[options[j],options[i]];
-   }
-
-   const correctIndex=options.findIndex(
-    option=>option.originalIndex===q[2]
-   );
-
-   return [
-    q[0],
-    options.map(option=>option.text),
-    correctIndex,
-    q[3]
-   ];
-  })
- );
-}
-
-async function startGame(){
- const value=$('usernameInput').value.trim().replace(/\s+/g,' ')||playerName;
-
- if(value.length<2){
-  alert('Le pseudo doit contenir au moins 2 caractères.');
-  $('usernameInput').focus();
-  return;
- }
- if(value.length>20){
-  alert('Le pseudo ne peut pas dépasser 20 caractères.');
-  return;
- }
-
- playerName=value;
- localStorage.setItem('gitquest_username',playerName);
- $('welcomeScreen').style.display='none';
- $('userChip').textContent='Joueur : '+playerName;
-
- scores=Array(10).fill(null);
- completed=Array(10).fill(false);
- currentLevel=0;
- currentQuestion=0;
- answers=[];
- locked=false;
- totalElapsedBeforeSession=0;
- sessionStartedAt=0;
-
- /* Nouveau mélange pour chaque nouvelle partie. */
- prepareSessionQuestions();
-
- if(supabaseReady()){
-  setConnection('Connexion au classement partagé…');
-  loadHall();
-  await loadPlayerProgress();
- }else{
-  const localKey='gitquest_local_scores_'+playerName.toLowerCase();
-  const local=JSON.parse(localStorage.getItem(localKey)||'null');
-  if(Array.isArray(local)&&local.length===10){
-   scores=local;
-   completed=scores.map(v=>v!==null&&Number(v)>=7);
-   const next=completed.findIndex(v=>!v);
-   currentLevel=next===-1?9:next;
-   renderLevels();
+async function startGame() {
+  if (!questionsLoaded) {
+    alert('Les questions ne sont pas encore chargées. Réessaie dans quelques secondes.');
+    return;
   }
-  setConnection('Mode hors ligne : progression sauvegardée sur cet appareil.','err');
- }
- startCountdown();
-}
 
-function stopQuestionTimer(){
- if(questionTimer){clearInterval(questionTimer);questionTimer=null;}
- if(timeoutAdvance){clearTimeout(timeoutAdvance);timeoutAdvance=null;}
-}
+  const value = $('usernameInput').value.trim().replace(/\s+/g, ' ') || playerName;
 
-function startCountdown(){
- stopQuestionTimer();
- countdownTimeouts.forEach(clearTimeout);
- countdownTimeouts=[];
- document.body.classList.add('game-active');
- $('welcomeScreen').style.display='none';
-
- const overlay=$('countdownOverlay'),word=$('countdownWord');
- overlay.classList.add('show');
-
- const sequence=['READY','3','2','1','GO!'];
- let index=0;
-
- function showNext(){
-  word.textContent=sequence[index];
-  word.className='countdown-word'+(sequence[index]==='GO!'?' go':'');
-  index++;
-
-  if(index<sequence.length){
-   countdownTimeouts.push(setTimeout(showNext,sequence[index-1]==='READY'?650:700));
-  }else{
-   countdownTimeouts.push(setTimeout(()=>{
-    overlay.classList.remove('show');
-    gameStarted=true;
-    if(!sessionStartedAt)sessionStartedAt=Date.now();
-    startedAt=Date.now();
-    renderGame();
-   },500));
+  if (value.length < 2) {
+    alert('Le pseudo doit contenir au moins 2 caractères.');
+    $('usernameInput').focus();
+    return;
   }
- }
- showNext();
+
+  if (value.length > 20) {
+    alert('Le pseudo ne peut pas dépasser 20 caractères.');
+    return;
+  }
+
+  playerName = value;
+  localStorage.setItem('gitquest_username', playerName);
+
+  $('welcomeScreen').style.display = 'none';
+  $('userChip').textContent = 'Joueur : ' + playerName;
+
+  scores = Array(10).fill(null);
+  completed = Array(10).fill(false);
+  currentLevel = 0;
+  currentQuestion = 0;
+  answers = [];
+  locked = false;
+
+  totalElapsedBeforeSession = 0;
+  sessionStartedAt = 0;
+
+  if (supabaseReady()) {
+    setConnection('Connexion au classement partagé…');
+    loadHall();
+    await loadPlayerProgress();
+  } else {
+    const localKey = 'gitquest_local_scores_' + playerName.toLowerCase();
+    const local = JSON.parse(localStorage.getItem(localKey) || 'null');
+
+    if (Array.isArray(local) && local.length === 10) {
+      scores = local;
+      completed = scores.map(v => v !== null && Number(v) >= 7);
+
+      const next = completed.findIndex(v => !v);
+      currentLevel = next === -1 ? 9 : next;
+
+      renderLevels();
+    }
+
+    setConnection('Mode hors ligne : progression sauvegardée sur cet appareil.', 'err');
+  }
+
+  if (completed.every(Boolean)) {
+    showFinal();
+    document.body.classList.add('game-active');
+    return;
+  }
+
+  startCountdown();
+}
+
+function stopQuestionTimer() {
+  if (questionTimer) {
+    clearInterval(questionTimer);
+    questionTimer = null;
+  }
+
+  if (timeoutAdvance) {
+    clearTimeout(timeoutAdvance);
+    timeoutAdvance = null;
+  }
+}
+
+function startCountdown() {
+  if (!questionsLoaded) {
+    alert('Les questions ne sont pas encore chargées.');
+    return;
+  }
+
+  stopQuestionTimer();
+
+  countdownTimeouts.forEach(clearTimeout);
+  countdownTimeouts = [];
+
+  document.body.classList.add('game-active');
+  $('welcomeScreen').style.display = 'none';
+
+  const overlay = $('countdownOverlay');
+  const word = $('countdownWord');
+
+  overlay.classList.add('show');
+
+  const sequence = ['READY', '3', '2', '1', 'GO!'];
+  let index = 0;
+
+  function showNext() {
+    word.textContent = sequence[index];
+    word.className = 'countdown-word' + (sequence[index] === 'GO!' ? ' go' : '');
+
+    index++;
+
+    if (index < sequence.length) {
+      countdownTimeouts.push(
+        setTimeout(showNext, sequence[index - 1] === 'READY' ? 650 : 700)
+      );
+    } else {
+      countdownTimeouts.push(
+        setTimeout(() => {
+          overlay.classList.remove('show');
+
+          gameStarted = true;
+
+          if (!sessionStartedAt) {
+            sessionStartedAt = Date.now();
+          }
+
+          startedAt = Date.now();
+          renderGame();
+        }, 500)
+      );
+    }
+  }
+
+  showNext();
 }
 
 async function sbFetch(path, options = {}) {
- if (!supabaseReady()) throw new Error('Supabase n’est pas configuré.');
- const response = await fetch(
-  SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/' + path,
-  {
-   ...options,
-   headers: {
-    'apikey': SUPABASE_ANON_KEY,
-    'Content-Type': 'application/json',
-    ...(options.headers || {})
-   }
+  if (!supabaseReady()) {
+    throw new Error('Supabase n’est pas configuré.');
   }
- );
- if (!response.ok) throw new Error(await response.text());
- return response.status === 204 ? null : response.json();
+
+  const response = await fetch(
+    SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/' + path,
+    {
+      ...options,
+      headers: {
+        'apikey': SUPABASE_ANON_KEY,
+        'Content-Type': 'application/json',
+        ...(options.headers || {})
+      }
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(await response.text());
+  }
+
+  return response.status === 204 ? null : response.json();
 }
 
-async function loadPlayerProgress(){
- if(!supabaseReady()||!playerName)return;
- try{
-  const key=encodeURIComponent(playerName.toLowerCase());
-  const rows=await sbFetch('gitquest_players?select=level_scores,duration_seconds&username_key=eq.'+key+'&limit=1');
-  if(rows.length&&Array.isArray(rows[0].level_scores)){
-   totalElapsedBeforeSession=Number(rows[0].duration_seconds)||0;
-   scores=rows[0].level_scores;
-   completed=scores.map(v=>v!==null&&Number(v)>=7);
-   const next=completed.findIndex(v=>!v);
-   currentLevel=next===-1?9:next;
-   renderLevels();
-   if(completed.every(Boolean)){
-    showFinal();
-   }else{
-    currentQuestion=0;
-    answers=[];
+async function loadPlayerProgress() {
+  if (!supabaseReady() || !playerName) return;
+
+  try {
+    const key = encodeURIComponent(playerName.toLowerCase());
+
+    const rows = await sbFetch(
+      'gitquest_players?select=level_scores,duration_seconds&username_key=eq.' + key + '&limit=1'
+    );
+
+    if (rows.length && Array.isArray(rows[0].level_scores)) {
+      totalElapsedBeforeSession = Number(rows[0].duration_seconds) || 0;
+
+      scores = rows[0].level_scores;
+      completed = scores.map(v => v !== null && Number(v) >= 7);
+
+      const next = completed.findIndex(v => !v);
+      currentLevel = next === -1 ? 9 : next;
+
+      renderLevels();
+
+      if (completed.every(Boolean)) {
+        showFinal();
+      } else {
+        currentQuestion = 0;
+        answers = [];
+        renderGame();
+      }
+    }
+  } catch (e) {
+    setConnection('Impossible de restaurer la progression : ' + e.message, 'err');
+  }
+}
+
+async function saveLevelResult(levelNumber, levelScore) {
+  if (!supabaseReady() || !playerName) {
+    localStorage.setItem(
+      'gitquest_local_scores_' + playerName.toLowerCase(),
+      JSON.stringify(scores)
+    );
+
+    setConnection(
+      'Progression sauvegardée sur cet appareil. Configure Supabase pour le classement partagé.',
+      'err'
+    );
+
+    return;
+  }
+
+  try {
+    await sbFetch('rpc/submit_gitquest_level', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_username: playerName,
+        p_level: levelNumber,
+        p_level_score: levelScore,
+        p_scores: scores,
+        p_duration_seconds: Math.max(
+          1,
+          totalElapsedBeforeSession + Math.round((Date.now() - sessionStartedAt) / 1000)
+        )
+      })
+    });
+
+    setConnection('✓ Niveau ' + levelNumber + ' sauvegardé dans le Hall of Fame.', 'ok');
+    await loadHall(false);
+
+  } catch (e) {
+    setConnection('Sauvegarde du niveau impossible : ' + e.message, 'err');
+  }
+}
+
+async function loadHall(openPanel = true) {
+  const panel = $('hall');
+  const content = $('hallContent');
+
+  if (openPanel) panel.classList.add('show');
+
+  if (!supabaseReady()) {
+    content.innerHTML = '<p class="hall-empty">Le Hall of Fame sera disponible après configuration de Supabase.</p>';
+    return;
+  }
+
+  content.textContent = 'Chargement…';
+
+  try {
+    const rows = await sbFetch(
+      'gitquest_leaderboard?select=username,total_score,levels_completed,duration_seconds,last_level,last_level_score,updated_at&order=total_score.desc,duration_seconds.asc&limit=10'
+    );
+
+    if (!rows.length) {
+      content.innerHTML = '<p class="hall-empty">Aucun résultat pour le moment. Sois le premier à relever le défi !</p>';
+      return;
+    }
+
+    content.innerHTML =
+      '<table><thead><tr><th>Rang</th><th>Joueur</th><th>Score</th><th>Niveaux</th><th>Dernier niveau</th><th>Temps</th></tr></thead><tbody>' +
+      rows.map((r, i) =>
+        `<tr>
+          <td>${['🥇', '🥈', '🥉'][i] || ('#' + (i + 1))}</td>
+          <td>${escapeHTML(r.username)}</td>
+          <td><strong>${r.total_score}/100</strong></td>
+          <td>${r.levels_completed}/10</td>
+          <td>${r.last_level || 0}${r.last_level_score === null ? '' : ' (' + r.last_level_score + '/10)'}</td>
+          <td>${formatTime(r.duration_seconds)}</td>
+        </tr>`
+      ).join('') +
+      '</tbody></table>';
+
+    setConnection('✓ Connecté au classement partagé.', 'ok');
+
+  } catch (e) {
+    content.innerHTML =
+      '<p class="hall-empty">Impossible de charger le classement : ' +
+      escapeHTML(e.message) + '</p>';
+
+    setConnection('Erreur de connexion à Supabase.', 'err');
+  }
+}
+
+function toggleHall() {
+  const el = $('hall');
+  el.classList.toggle('show');
+
+  if (el.classList.contains('show')) {
+    loadHall();
+  }
+}
+
+function escapeHTML(v) {
+  return String(v).replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]));
+}
+
+function formatTime(sec) {
+  sec = Number(sec) || 0;
+  return Math.floor(sec / 60) + ' min ' + (sec % 60) + ' s';
+}
+
+function renderLevels() {
+  if (!questionsLoaded) return;
+
+  $('levelList').innerHTML = levels.map((l, i) => `
+    <button class="level ${i === currentLevel ? 'active' : ''} ${completed[i] ? 'done' : ''}"
+      ${i > 0 && !completed[i - 1] ? 'disabled' : ''}
+      onclick="selectLevel(${i})">
+
+      <span class="level-num">${String(i + 1).padStart(2, '0')}</span>
+
+      <span class="level-info">
+        <strong>${escapeHTML(l.title)}</strong>
+        <small>${escapeHTML(l.desc)}</small>
+      </span>
+
+      <span class="level-mark">
+        ${completed[i] ? '✓' : (i > 0 && !completed[i - 1] ? '🔒' : '')}
+      </span>
+    </button>
+  `).join('');
+}
+
+function selectLevel(i) {
+  if (i > 0 && !completed[i - 1]) return;
+
+  stopQuestionTimer();
+
+  currentLevel = i;
+  currentQuestion = 0;
+  answers = [];
+  locked = false;
+  remainingSeconds = QUESTION_SECONDS;
+
+  renderLevels();
+  startCountdown();
+}
+
+function renderGame() {
+  if (!questionsLoaded) return;
+
+  const l = levels[currentLevel];
+  const g = $('game');
+
+  if (!gameStarted) {
+    g.innerHTML = `
+      <div class="start-panel">
+        <div class="start-icon">🚀</div>
+        <div class="eyebrow">PRÊT POUR LE DÉFI ?</div>
+        <h2>${escapeHTML(l.title)}</h2>
+        <p>Chaque question doit être résolue en 20 secondes. Le chronomètre démarre après le compte à rebours. Prépare-toi !</p>
+        <button class="btn primary" onclick="startCountdown()">▶ START</button>
+      </div>
+    `;
+    return;
+  }
+
+  if (completed[currentLevel] && currentQuestion === 10) {
+    showResult(scores[currentLevel]);
+    return;
+  }
+
+  const q = l.questions[currentQuestion];
+  const answered = answers[currentQuestion] !== undefined;
+  const selected = answers[currentQuestion];
+
+  const feedbackTitle = answered
+    ? (selected === -1
+        ? '⌛ Temps écoulé !'
+        : selected === q[2]
+          ? '✓ Bonne réponse !'
+          : '✕ Pas tout à fait…')
+    : '';
+
+  g.innerHTML = `
+    <div class="game-head">
+      <div>
+        <h3>Niveau ${String(currentLevel + 1).padStart(2, '0')} — ${escapeHTML(l.title)}</h3>
+        <p>${escapeHTML(l.desc)}</p>
+      </div>
+      <div class="top-pill">
+        ⭐ ${currentLevel * 100 + scores.slice(0, currentLevel).reduce((a, b) => a + (b || 0), 0)} XP
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress" style="width:${currentQuestion * 10}%"></div>
+    </div>
+
+    <div class="q-meta">
+      <span>QUESTION ${currentQuestion + 1} / 10</span>
+      <span>+10 XP par bonne réponse</span>
+    </div>
+
+    <div class="timer-panel">
+      <span class="timer-label">TEMPS RESTANT</span>
+      <strong class="timer-readout" id="timerReadout">${remainingSeconds.toFixed(1)}s</strong>
+      <div class="timer-track">
+        <div class="timer-fill" id="timerFill" style="width:${remainingSeconds / QUESTION_SECONDS * 100}%"></div>
+      </div>
+    </div>
+
+    <p class="question">${escapeHTML(q[0])}</p>
+
+    <div class="options">
+      ${q[1].map((o, i) => `
+        <button class="option ${answered && i === q[2] ? 'correct' : ''} ${answered && i === selected && i !== q[2] ? 'wrong' : ''}"
+          ${answered ? 'disabled' : ''}
+          onclick="answer(${i})">
+          <span class="letter">${String.fromCharCode(65 + i)}</span>
+          <span>${escapeHTML(o)}</span>
+        </button>
+      `).join('')}
+    </div>
+
+    <div class="feedback ${answered ? 'show' : ''} ${answered ? (selected === -1 ? 'timeout' : selected === q[2] ? 'good' : 'bad') : ''}">
+      <strong>${feedbackTitle}</strong>
+      <p>${answered ? escapeHTML(q[3]) : ''}</p>
+    </div>
+
+    <div class="actions">
+      <button class="btn" onclick="restartLevel()">↻ Recommencer</button>
+      <button class="btn primary" ${!answered ? 'disabled' : ''} onclick="nextQuestion()">
+        ${currentQuestion === 9 ? 'Voir le résultat' : 'Question suivante →'}
+      </button>
+    </div>
+  `;
+
+  if (!answered) {
+    startQuestionTimer();
+  }
+}
+
+function startQuestionTimer() {
+  stopQuestionTimer();
+
+  remainingSeconds = QUESTION_SECONDS;
+  questionDeadline = Date.now() + QUESTION_SECONDS * 1000;
+
+  const paint = () => {
+    const left = Math.max(0, (questionDeadline - Date.now()) / 1000);
+    remainingSeconds = left;
+
+    const readout = $('timerReadout');
+    const fill = $('timerFill');
+
+    if (readout) {
+      readout.textContent = left.toFixed(1) + 's';
+    }
+
+    if (fill) {
+      fill.style.width = (left / QUESTION_SECONDS * 100) + '%';
+      fill.classList.toggle('warning', left <= 12 && left > 5);
+      fill.classList.toggle('danger', left <= 5);
+    }
+
+    if (left <= 0) {
+      stopQuestionTimer();
+      answers[currentQuestion] = -1;
+      renderGame();
+
+      timeoutAdvance = setTimeout(() => {
+        if (answers[currentQuestion] === -1) {
+          nextQuestion();
+        }
+      }, 1400);
+    }
+  };
+
+  paint();
+  questionTimer = setInterval(paint, 100);
+}
+
+function answer(i) {
+  if (!gameStarted || answers[currentQuestion] !== undefined) return;
+
+  stopQuestionTimer();
+  answers[currentQuestion] = i;
+  renderGame();
+}
+
+async function nextQuestion() {
+  if (answers[currentQuestion] === undefined || locked) return;
+
+  stopQuestionTimer();
+
+  if (currentQuestion < 9) {
+    currentQuestion++;
+    remainingSeconds = QUESTION_SECONDS;
     renderGame();
-   }
+    return;
   }
- }catch(e){
-  setConnection('Impossible de restaurer la progression : '+e.message,'err');
- }
+
+  locked = true;
+
+  const score = answers.reduce(
+    (s, a, i) => s + (a === levels[currentLevel].questions[i][2] ? 1 : 0),
+    0
+  );
+
+  scores[currentLevel] = score;
+  completed[currentLevel] = score >= 7;
+  currentQuestion = 10;
+
+  renderLevels();
+
+  await saveLevelResult(currentLevel + 1, score);
+
+  locked = false;
+  showResult(score);
 }
 
-async function saveLevelResult(levelNumber,levelScore){
- if(!supabaseReady()||!playerName){
-  localStorage.setItem('gitquest_local_scores_'+playerName.toLowerCase(),JSON.stringify(scores));
-  setConnection('Progression sauvegardée sur cet appareil. Configure Supabase pour le classement partagé.','err');
-  return;
- }
- try{
-  await sbFetch('rpc/submit_gitquest_level',{
-   method:'POST',
-   body:JSON.stringify({
-    p_username:playerName,
-    p_level:levelNumber,
-    p_level_score:levelScore,
-    p_scores:scores,
-    p_duration_seconds:Math.max(1,totalElapsedBeforeSession+Math.round((Date.now()-sessionStartedAt)/1000))
-   })
-  });
-  setConnection('✓ Niveau '+levelNumber+' sauvegardé dans le Hall of Fame.','ok');
-  await loadHall(false);
- }catch(e){
-  setConnection('Sauvegarde du niveau impossible : '+e.message,'err');
- }
-}
-
-async function loadHall(openPanel=true){
- const panel=$('hall'),content=$('hallContent');
- if(openPanel)panel.classList.add('show');
- if(!supabaseReady()){
-  content.innerHTML='<p class="hall-empty">Le Hall of Fame sera disponible après configuration de Supabase.</p>';
-  return;
- }
- content.textContent='Chargement…';
- try{
-  const rows=await sbFetch('gitquest_leaderboard?select=username,total_score,levels_completed,duration_seconds,last_level,last_level_score,updated_at&order=total_score.desc,duration_seconds.asc&limit=10');
-  if(!rows.length){
-   content.innerHTML='<p class="hall-empty">Aucun résultat pour le moment. Sois le premier à relever le défi !</p>';
-   return;
+function appreciationForScore(score) {
+  if (score === 10) {
+    return {
+      title: 'INCROYABLE ! SCORE PARFAIT !',
+      message: '10/10 ! Tu maîtrises parfaitement ce niveau. Ton travail et ta concentration ont payé : savoure cette victoire, tu peux être fier de toi !'
+    };
   }
-  content.innerHTML='<table><thead><tr><th>Rang</th><th>Joueur</th><th>Score</th><th>Niveaux</th><th>Dernier niveau</th><th>Temps</th></tr></thead><tbody>'+
-  rows.map((r,i)=>`<tr><td>${['🥇','🥈','🥉'][i]||('#'+(i+1))}</td><td>${escapeHTML(r.username)}</td><td><strong>${r.total_score}/100</strong></td><td>${r.levels_completed}/10</td><td>${r.last_level||0}${r.last_level_score===null?'':' ('+r.last_level_score+'/10)'}</td><td>${formatTime(r.duration_seconds)}</td></tr>`).join('')+
-  '</tbody></table>';
-  setConnection('✓ Connecté au classement partagé.','ok');
- }catch(e){
-  content.innerHTML='<p class="hall-empty">Impossible de charger le classement : '+escapeHTML(e.message)+'</p>';
-  setConnection('Erreur de connexion à Supabase.','err');
- }
-}
 
-function toggleHall(){
- const el=$('hall');
- el.classList.toggle('show');
- if(el.classList.contains('show'))loadHall();
-}
-
-function escapeHTML(v){
- return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-
-function formatTime(sec){
- sec=Number(sec)||0;
- return Math.floor(sec/60)+' min '+(sec%60)+' s';
-}
-
-/* LES 10 NIVEAUX ET LEURS 100 QUESTIONS */
-const levels = [
-{title:"Premiers pas",desc:"Découvrir Git et le versionnement",questions:[
-["À quoi sert principalement Git ?",["Créer des pages web","Suivre l’historique des modifications d’un projet","Héberger un site web","Remplacer un système d’exploitation"],1,"Git est un système de gestion de versions : il conserve l’évolution des fichiers et permet de retrouver ou comparer des états du projet."],
-["Git est principalement…",["Un langage de programmation","Un navigateur web","Un logiciel de gestion de versions distribué","Un service de stockage en ligne"],2,"Git est un outil de versionnement distribué. GitHub, en revanche, est une plateforme qui héberge des dépôts Git et ajoute des fonctions collaboratives."],
-["Que représente un dépôt (repository) Git ?",["Un dossier suivi par Git avec son historique","Un serveur de messagerie","Une copie d’écran du projet","Un fichier compressé obligatoire"],0,"Un dépôt contient les fichiers du projet ainsi que les données permettant à Git de suivre leur historique."],
-["Quelle commande affiche la version installée de Git ?",["git check","git --version","git version-now","git info"],1,"git --version affiche la version de Git disponible dans le terminal."],
-["GitHub est…",["Le créateur obligatoire de Git","Un éditeur de code","Une plateforme d’hébergement et de collaboration autour de Git","Un système d’exploitation"],2,"GitHub fournit notamment l’hébergement de dépôts Git, les Pull Requests, les issues et les outils de collaboration."],
-["Que signifie le terme « commit » ?",["Un point enregistré dans l’historique du dépôt","Une branche distante","Une suppression définitive","Une connexion à GitHub"],0,"Un commit enregistre un ensemble cohérent de changements dans l’historique du dépôt."],
-["Où Git stocke-t-il les métadonnées et l’historique du dépôt ?",["Dans le dossier Images","Dans le dossier .git","Dans le fichier README uniquement","Sur GitHub obligatoirement"],1,"Le dossier caché .git contient les objets, références et paramètres du dépôt local."],
-["Un dépôt Git local peut-il fonctionner sans connexion Internet ?",["Non, jamais","Seulement sur GitHub","Oui, pour les opérations locales","Uniquement en lecture"],2,"Les opérations locales comme add, commit, log ou branch fonctionnent sans Internet."],
-["Quel est l’intérêt principal du versionnement ?",["Augmenter automatiquement la vitesse du PC","Suivre les changements et revenir à des états antérieurs","Empêcher toute erreur de programmation","Publier automatiquement le projet"],1,"L’historique permet de comprendre les changements, de collaborer et de restaurer un état antérieur."],
-["Vrai ou faux : Git et GitHub désignent exactement le même outil.",["Vrai","Faux","Cela dépend du système","Uniquement en entreprise"],1,"Git est le logiciel de gestion de versions. GitHub est une plateforme qui utilise Git et fournit des services complémentaires."]
-]},
-{title:"Commandes essentielles",desc:"Initialiser, suivre et enregistrer",questions:[
-["Quelle commande initialise un dépôt Git dans le dossier courant ?",["git start","git init","git create","git begin"],1,"git init crée le répertoire de métadonnées .git et initialise un dépôt dans le dossier courant."],
-["Quelle commande affiche l’état des fichiers du dépôt ?",["git status","git show-all","git check","git inspect"],0,"git status indique les fichiers modifiés, indexés, non suivis et l’état de la branche."],
-["Quelle commande place un fichier dans la zone de préparation (staging) ?",["git commit fichier","git push fichier","git add fichier","git save fichier"],2,"git add prépare les changements sélectionnés pour le prochain commit."],
-["Quelle commande crée un commit avec un message ?",["git record -m","git commit -m","git save -m","git push -m"],1,"git commit -m \"message\" crée un commit à partir du contenu préparé dans le staging."],
-["Que fait git add . dans le dossier courant ?",["Ajoute les changements détectés sous le dossier courant à l’index","Crée un commit immédiat","Envoie les fichiers sur GitHub","Supprime les fichiers non suivis"],0,"git add . prépare les changements détectés dans le répertoire courant et ses sous-dossiers, selon les règles d’ignorance."],
-["Quelle commande permet de consulter les commits précédents ?",["git past","git history","git log","git commits"],2,"git log affiche l’historique des commits accessibles depuis la référence courante."],
-["Quel fichier sert couramment à documenter un projet à sa racine ?",["INSTALL.exe","README.md","GIT.txt","PROJECT.git"],1,"README.md présente généralement le projet, son objectif, son installation et son utilisation."],
-["Quelle commande affiche les différences non encore indexées ?",["git diff","git status --all","git compare","git changes"],0,"git diff compare le répertoire de travail avec la zone de staging."],
-["Que signifie « fichier non suivi » dans git status ?",["Le fichier est déjà dans le dernier commit","Git l’a supprimé","Le fichier n’est pas encore suivi par Git","Le fichier est sur le serveur distant"],2,"Un fichier untracked existe dans le dossier de travail mais n’est pas encore suivi par le dépôt."],
-["Quelle séquence minimale enregistre les modifications d’un fichier suivi ?",["git push puis git init","git add puis git commit","git log puis git status","git clone puis git pull"],1,"Il faut d’abord préparer les changements avec git add, puis les enregistrer dans l’historique avec git commit."]
-]},
-{title:"Commits et inspection",desc:"Comprendre l’historique et les différences",questions:[
-["Quelle commande compacte affiche une ligne par commit ?",["git log --oneline","git status --shortlog","git list --commits","git show --brief"],0,"--oneline condense chaque commit sur une seule ligne, avec son identifiant abrégé et son sujet."],
-["Que compare git diff --staged ?",["Le dépôt local et GitHub","Le staging et le dernier commit","Deux branches distantes","Deux dépôts différents"],1,"git diff --staged (ou --cached) montre les changements indexés par rapport au commit HEAD."],
-["Dans un commit, que désigne HEAD ?",["Le dernier fichier modifié","La référence courante, généralement le commit actuellement checkouté","Le dépôt distant","Le nom du développeur"],1,"HEAD indique la position courante dans l’historique, le plus souvent le commit pointé par la branche active."],
-["Quelle commande montre le détail d’un commit donné ?",["git detail","git inspect commit","git show <commit>","git log --file"],2,"git show affiche les métadonnées et le diff associé à l’objet indiqué, souvent un commit."],
-["Quel est le rôle d’un message de commit ?",["Décrire brièvement l’intention du changement","Remplacer le code source","Nommer le dépôt distant","Définir les droits GitHub"],0,"Un bon message permet de comprendre rapidement pourquoi le changement a été enregistré."],
-["Quelle commande permet de voir les auteurs et dates dans un historique compact ?",["git status --date","git log --pretty=format:'%h %an %ad %s'","git diff --authors","git branch --date"],1,"Le format personnalisé de git log permet d’afficher le hash, l’auteur, la date et le sujet."],
-["Que fait git diff fichier.txt ?",["Compare ce fichier avec la version distante","Affiche uniquement son nom","Montre les changements non indexés de ce fichier","Crée un commit du fichier"],2,"Sans option --staged, git diff compare les modifications du répertoire de travail avec l’index."],
-["Quelle information n’est PAS enregistrée comme élément du contenu d’un commit Git ?",["L’arbre des fichiers","Le ou les parents du commit","Le message du commit","Le mot de passe du compte GitHub"],3,"Un commit Git contient notamment un arbre, des parents, un auteur, un committer et un message, pas le mot de passe GitHub."],
-["Comment afficher un historique avec le graphe des branches ?",["git log --graph --oneline --all","git status --graph","git branch --log","git diff --graph"],0,"--graph représente les relations entre commits ; --all inclut les références de toutes les branches."],
-["Après git add fichier.txt, puis une nouvelle modification du fichier, que contient le staging ?",["Toujours la toute dernière version automatiquement","La version du fichier au moment du git add","Aucune version","Le fichier est déjà commité"],1,"L’index conserve l’état préparé au moment de git add. Il faut refaire git add pour y intégrer les modifications ultérieures."]
-]},
-{title:"Branches et fusion",desc:"Travailler en parallèle",questions:[
-["À quoi sert une branche Git ?",["À isoler une ligne de développement","À compresser le dépôt","À sauvegarder le mot de passe","À remplacer les commits"],0,"Une branche est une référence mobile vers un commit, utile pour développer indépendamment."],
-["Quelle commande crée une branche nommée feature ?",["git branch feature","git init feature","git commit feature","git remote feature"],0,"git branch feature crée la branche sans changer automatiquement de branche active."],
-["Quelle commande crée et active une branche en une seule opération ?",["git switch feature","git branch --list feature","git merge feature","git status feature"],0,"git switch -c feature crée la branche puis bascule dessus."],
-["Que fait git merge feature depuis la branche main ?",["Supprime feature","Intègre l’historique de feature dans la branche courante","Renomme main","Envoie feature sur GitHub"],1,"La fusion intègre les changements de feature dans la branche actuellement checkoutée."],
-["Qu’est-ce qu’un fast-forward merge ?",["Une fusion qui avance simplement le pointeur de branche sans commit de fusion","Une fusion qui supprime l’historique","Une fusion réservée à GitHub","Une fusion qui ignore les commits"],0,"Si la branche cible est un ancêtre de la branche à intégrer, Git peut simplement déplacer son pointeur."],
-["Quelle commande liste les branches locales ?",["git branch","git branches --remote-only","git list","git status --branches"],0,"git branch liste les branches locales ; git branch -a inclut aussi les références distantes."],
-["Comment supprimer une branche locale déjà fusionnée ?",["git branch -d feature","git delete feature","git rm branch feature","git reset --delete feature"],0,"git branch -d supprime une branche locale si Git estime qu’elle est déjà fusionnée."],
-["Que signifie un conflit de fusion ?",["Git ne peut pas combiner automatiquement certaines modifications","Le dépôt distant est inaccessible","Le commit est trop volumineux","La branche a expiré"],0,"Un conflit survient lorsque Git ne peut pas déterminer automatiquement comment combiner des changements concurrents."],
-["Quelle commande permet de changer de branche avec la syntaxe moderne ?",["git move","git switch","git relocate","git checkout-remote"],1,"git switch est la commande dédiée au changement de branche. git checkout reste également utilisable."],
-["Depuis feature, quelle commande intègre main dans feature ?",["git merge main","git merge feature","git branch main","git push main"],0,"La commande merge intègre la branche indiquée dans la branche courante ; ici feature reçoit main."]
-]},
-{title:"GitHub et dépôts distants",desc:"Cloner, pousser et récupérer",questions:[
-["Quelle commande copie un dépôt distant sur son ordinateur ?",["git copy","git clone <url>","git download","git init <url>"],1,"git clone crée une copie locale du dépôt distant avec son historique et sa configuration remote."],
-["Quel est le nom distant créé par défaut lors d’un clone classique ?",["github","server","origin","main"],2,"origin est le nom conventionnel du dépôt distant d’origine."],
-["Quelle commande envoie les commits locaux vers le dépôt distant ?",["git push","git send","git upload-commit","git publish"],0,"git push publie les commits locaux vers une branche distante configurée."],
-["Quelle commande récupère les changements distants et tente de les intégrer à la branche courante ?",["git fetch","git pull","git clone","git remote"],1,"git pull effectue généralement un fetch suivi d’une intégration par merge ou rebase selon la configuration."],
-["Quelle est la différence essentielle entre git fetch et git pull ?",["fetch récupère sans intégrer dans la branche courante ; pull récupère puis intègre","fetch supprime les commits ; pull les sauvegarde","Ils sont toujours strictement identiques","pull fonctionne sans remote"],0,"git fetch met à jour les références distantes ; git pull ajoute une étape d’intégration."],
-["Quelle commande affiche les dépôts distants configurés et leurs URL ?",["git remote -v","git branch -v","git url --show","git config --remote"],0,"git remote -v affiche les noms des remotes ainsi que leurs URL de lecture et d’écriture."],
-["À quoi sert une Pull Request sur GitHub ?",["À proposer des changements pour discussion et intégration","À télécharger Git","À supprimer une branche locale","À modifier le mot de passe"],0,"Une Pull Request permet de revoir, discuter, vérifier et proposer l’intégration de changements dans une branche cible."],
-["Que représente généralement origin/main ?",["La branche locale main","La référence locale de suivi de la branche main sur le remote origin","Le dépôt principal de GitHub uniquement","Un tag automatique"],1,"origin/main est une remote-tracking branch qui représente l’état connu de la branche main sur origin."],
-["Après avoir ajouté un remote nommé upstream, quelle commande permet de vérifier sa configuration ?",["git remote -v","git upstream --test","git status upstream","git branch -r upstream"],0,"git remote -v liste les remotes configurés, y compris upstream."],
-["Pourquoi un push peut-il être refusé en non-fast-forward ?",["Le distant contient des commits absents de la branche locale poussée","Le message de commit est trop court","Le dépôt est public","Le fichier README est absent"],0,"Le refus protège l’historique distant : il faut d’abord récupérer et intégrer les commits distants avant de pousser."]
-]},
-{title:"Conflits et annulations",desc:"Réparer sans perdre le contrôle",questions:[
-["Quels marqueurs apparaissent souvent dans un fichier en conflit ?",["<<< >>> ===","<<<<<<< ======= >>>>>>>","CONFLICT-START / END","[[[ ]]]"],1,"Les marqueurs standards délimitent les deux versions concurrentes dans le fichier en conflit."],
-["Après avoir résolu manuellement un conflit de merge, quelle action marque le fichier comme résolu ?",["git add fichier","git commit --skip fichier","git clean fichier","git reset --hard fichier"],0,"Après correction, git add indique à Git que le contenu résolu est prêt à être enregistré."],
-["Quelle commande annule les modifications non indexées d’un fichier suivi ?",["git restore fichier","git revert fichier","git reset --soft fichier","git clean -m fichier"],0,"git restore fichier restaure le contenu du répertoire de travail depuis l’index par défaut."],
-["Quelle commande retire un fichier de la zone de staging sans supprimer son contenu du disque ?",["git restore --staged fichier","git clean fichier","git rm --cached fichier","git delete --index fichier"],0,"git restore --staged retire les changements de l’index en les restaurant depuis HEAD ; le fichier de travail reste intact."],
-["Quelle commande crée un nouveau commit qui inverse les changements d’un commit antérieur ?",["git reset","git revert","git restore","git amend"],1,"git revert enregistre un nouveau commit d’annulation, ce qui convient à un historique déjà partagé."],
-["Quel est le risque principal de git reset --hard ?",["Il peut supprimer les modifications locales non commitées","Il ne fonctionne que sur GitHub","Il crée toujours un conflit","Il ne modifie jamais les fichiers"],0,"--hard réaligne HEAD, l’index et le répertoire de travail ; les changements locaux concernés peuvent être perdus."],
-["Que fait git merge --abort pendant une fusion conflictuelle en cours ?",["Tente de revenir à l’état précédant le merge","Supprime définitivement la branche distante","Crée un commit de fusion vide","Résout tous les conflits automatiquement"],0,"git merge --abort abandonne l’opération de fusion et tente de restaurer l’état antérieur."],
-["Quelle commande supprime les fichiers non suivis du répertoire de travail ?",["git clean","git restore","git revert","git prune-working"],0,"git clean supprime les fichiers non suivis ; git clean -n permet d’abord de simuler ce qui serait supprimé."],
-["Pourquoi faut-il être prudent avec git reset sur une branche déjà partagée ?",["Il peut réécrire le déplacement de la branche et désynchroniser les collaborateurs","Il transforme les fichiers en binaire","Il désactive GitHub Actions","Il supprime le remote origin automatiquement"],0,"Déplacer l’historique partagé peut obliger les autres à réconcilier leurs copies ; revert est souvent plus sûr."],
-["Quelle commande permet de simuler la suppression des fichiers non suivis avant de l’effectuer ?",["git clean -n","git clean -x","git status --hard","git restore --dry-run"],0,"L’option -n (dry run) liste les éléments que git clean supprimerait, sans les effacer."]
-]},
-{title:"Collaboration et workflow",desc:"Contribuer proprement à un projet",questions:[
-["Dans un workflow Fork & Pull Request, que fait généralement un contributeur externe ?",["Forke le dépôt, travaille sur sa copie puis ouvre une Pull Request","Modifie directement main sans autorisation","Télécharge uniquement un ZIP","Crée un nouveau compte Git"],0,"Le fork fournit une copie sous le compte du contributeur, depuis laquelle il peut proposer des changements au dépôt source."],
-["Quel est le rôle d’une review de Pull Request ?",["Examiner les changements et fournir des retours avant intégration","Remplacer les tests automatisés","Changer l’auteur des commits","Publier une version sur un serveur"],0,"La review facilite le contrôle du code, la discussion et la détection de problèmes avant le merge."],
-["À quoi servent les Issues GitHub ?",["Suivre des bugs, tâches, idées et discussions liées au projet","Stocker les binaires Git","Remplacer les branches","Exécuter les commits"],0,"Les issues structurent le suivi du travail et peuvent être reliées aux Pull Requests."],
-["Quelle pratique améliore la lisibilité d’une Pull Request ?",["Une PR limitée à un objectif clair avec description et contexte","Une PR regroupant toutes les modifications de l’année","Une PR sans titre ni description","Une PR qui modifie des fichiers sans rapport"],0,"Une PR ciblée est plus facile à comprendre, à tester et à reviewer."],
-["Que permet un fichier CODEOWNERS sur GitHub ?",["Définir des responsables suggérés ou requis pour la revue de certains chemins","Définir les auteurs des commits passés","Chiffrer le dépôt","Remplacer les permissions du dépôt"],0,"CODEOWNERS associe des chemins à des propriétaires de code, utilisés notamment pour les demandes de review."],
-["Dans une équipe, pourquoi éviter de travailler directement sur main ?",["Pour isoler les changements et faciliter revue et intégration","Parce que Git interdit les commits sur main","Pour empêcher la création de tags","Parce que main est une branche distante uniquement"],0,"Des branches de travail permettent de développer et faire vérifier les changements sans perturber la branche principale."],
-["Que signifie « squash and merge » sur GitHub ?",["Fusionner les changements d’une PR en un seul commit sur la branche cible","Supprimer le dépôt après fusion","Réécrire tous les commits du dépôt","Fusionner sans intégrer le contenu"],0,"Le squash regroupe les commits de la Pull Request en un seul commit sur la branche cible."],
-["Quel est l’intérêt de lier une issue à une Pull Request avec une référence de fermeture reconnue ?",["L’issue peut être fermée automatiquement lorsque la PR est intégrée dans la branche par défaut","L’issue devient un tag Git","La PR est automatiquement approuvée","Le dépôt devient privé"],0,"Des mots-clés comme Fixes #123 peuvent fermer l’issue lors de l’intégration dans la branche par défaut."],
-["Que vérifient généralement les contrôles (checks) d’une Pull Request ?",["Des tâches automatisées comme tests, lint ou compilation","Le nombre d’abonnés du dépôt","Le thème du profil GitHub","La vitesse de frappe du contributeur"],0,"Les checks automatisés fournissent des informations sur la qualité et la validité des changements proposés."],
-["Quel comportement est le plus adapté lorsqu’un reviewer demande une correction ?",["Modifier la branche de la PR, pousser les nouveaux commits et répondre aux commentaires","Ouvrir une nouvelle issue sans toucher au code","Supprimer la branche principale","Forcer le merge sans réponse"],0,"Les nouveaux commits poussés sur la branche source mettent à jour la PR existante."]
-]},
-{title:"Outils Git avancés",desc:"Rebase, stash et sélection de commits",questions:[
-["Que fait git stash ?",["Met temporairement de côté des modifications locales","Supprime l’historique du dépôt","Envoie les commits sur origin","Fusionne deux branches"],0,"git stash sauvegarde temporairement des modifications du répertoire de travail et de l’index pour retrouver un arbre propre."],
-["Quelle commande réapplique le dernier stash tout en le conservant dans la liste ?",["git stash apply","git stash pop","git stash drop","git stash clear"],0,"git stash apply réapplique le stash sans le retirer de la liste, contrairement à pop en cas de succès."],
-["Quelle commande réapplique le stash puis le retire généralement de la liste ?",["git stash show","git stash pop","git stash branch","git stash list"],1,"git stash pop applique les changements et retire l’entrée du stash si l’application réussit."],
-["Que fait git rebase main depuis une branche feature ?",["Rejoue les commits de feature au-dessus de main","Fusionne main dans feature avec un commit de merge obligatoire","Supprime main","Pousse feature vers origin"],0,"Le rebase déplace la base de la série de commits en les rejouant au-dessus de la branche indiquée."],
-["Quel est le principal effet du rebase sur les commits rejoués ?",["Ils obtiennent de nouveaux identifiants de commit","Leurs fichiers deviennent non suivis","Ils sont déplacés sur le serveur","Leur auteur est toujours remplacé"],0,"Un commit dépend de son contenu, de ses parents et de ses métadonnées ; le rejouer produit normalement de nouveaux hashes."],
-["À quoi sert git cherry-pick <commit> ?",["Appliquer le changement d’un commit choisi sur la branche courante","Supprimer le commit choisi","Fusionner toutes les branches","Changer le nom du remote"],0,"cherry-pick crée un nouveau commit sur la branche courante qui applique le changement introduit par le commit choisi."],
-["Quelle option de git commit permet de modifier le dernier commit au lieu d’en créer un nouveau ?",["--amend","--rewrite-all","--replace-head","--last"],0,"git commit --amend remplace le dernier commit local, notamment son message et/ou son contenu."],
-["Pourquoi éviter de rebaser des commits déjà publiés et utilisés par d’autres ?",["Cela réécrit leur identité et peut perturber les historiques des collaborateurs","Cela rend les fichiers plus volumineux","Cela désactive le suivi des branches","Cela supprime les tags distants"],0,"Le rebase change les hashes des commits rejoués ; les autres clones peuvent alors diverger de l’historique réécrit."],
-["Quelle commande interactive permet de réorganiser, fusionner ou éditer plusieurs commits récents ?",["git rebase -i HEAD~N","git merge -i HEAD~N","git log --edit","git branch --interactive"],0,"Le rebase interactif ouvre une séquence d’instructions permettant notamment pick, reword, squash, fixup ou edit."],
-["Quelle commande affiche les entrées de stash disponibles ?",["git stash list","git stash status","git list --stash","git log --stash-only"],0,"git stash list affiche les sauvegardes temporaires, généralement sous la forme stash@{0}, stash@{1}, etc."]
-]},
-{title:"Administration et sécurité",desc:"Références, configuration et objets",questions:[
-["Quelle commande affiche la configuration Git avec ses origines ?",["git config --list --show-origin","git settings --all","git status --config","git remote --config"],0,"--show-origin indique le fichier ou la source d’où provient chaque valeur de configuration."],
-["Quelle commande définit le nom d’auteur global pour les futurs commits ?",["git config --global user.name \"Nom\"","git user set --all","git author --global","git init --name"],0,"user.name définit le nom associé aux métadonnées d’auteur et de committer des commits futurs."],
-["Quel mécanisme est recommandé pour authentifier GitHub en HTTPS depuis un terminal ?",["Un Personal Access Token ou un gestionnaire d’identifiants pris en charge","Le mot de passe du dépôt public","Le hash du dernier commit","Le nom de la branche"],0,"GitHub n’accepte plus le mot de passe de compte pour l’authentification Git HTTPS ; un token ou un gestionnaire adapté est utilisé."],
-["Que fait un fichier .gitignore ?",["Indique à Git des chemins non suivis à ignorer","Supprime du dépôt tous les fichiers correspondants déjà suivis","Chiffre les fichiers ignorés","Masque les commits sur GitHub"],0,".gitignore concerne les fichiers non suivis ; il ne retire pas automatiquement de l’index les fichiers déjà suivis."],
-["Un fichier contenant un secret a déjà été commité. Ajouter son nom à .gitignore suffit-il à retirer le secret de l’historique ?",["Oui, automatiquement","Non, il faut traiter le secret exposé et éventuellement nettoyer l’historique","Oui, au prochain git status","Seulement si le dépôt est public"],1,"Le secret doit être révoqué ou renouvelé. L’ignorer n’efface pas les versions déjà enregistrées dans l’historique."],
-["Que représente un tag Git annoté ?",["Un objet tag avec message et métadonnées, utile pour marquer une version","Une branche qui avance automatiquement","Un fichier de configuration distant","Un alias de commande"],0,"Un tag annoté est un objet Git distinct qui peut contenir un message, un tagger et une signature."],
-["Quelle commande crée un tag annoté v1.0.0 ?",["git tag -a v1.0.0 -m \"Version 1.0.0\"","git branch -a v1.0.0","git commit --tag v1.0.0","git release v1.0.0"],0,"git tag -a crée un tag annoté ; -m fournit son message."],
-["Quel est le rôle de git reflog ?",["Consulter l’historique local des déplacements de références comme HEAD","Afficher les statistiques GitHub publiques","Lister les fichiers ignorés","Comparer les remotes"],0,"Le reflog conserve localement des traces des mises à jour de références, utiles pour retrouver certains commits devenus difficiles à atteindre."],
-["Que fait git fsck ?",["Vérifie la connectivité et la validité des objets du dépôt","Répare automatiquement tous les conflits","Synchronise les branches distantes","Analyse les vulnérabilités du code"],0,"git fsck vérifie l’intégrité et la connectivité des objets Git ; ce n’est pas un outil d’analyse de sécurité applicative."],
-["Quelle affirmation décrit correctement un objet Git blob ?",["Il stocke le contenu d’un fichier sans son nom ni son chemin","Il représente toujours une branche","Il contient uniquement un message de commit","Il stocke les permissions GitHub"],0,"Un blob stocke le contenu d’un fichier. Les arbres associent notamment noms, modes et objets."]
-]},
-{title:"Diagnostic et scénarios",desc:"Choisir la bonne stratégie",questions:[
-["Tu as modifié un fichier sans faire git add. Tu veux annuler uniquement ces modifications. Quelle commande convient ?",["git restore fichier","git revert HEAD","git reset --hard origin/main","git clean -fd"],0,"git restore fichier restaure le fichier depuis l’index et annule ses modifications non indexées."],
-["Tu as fait git add fichier.txt par erreur, mais tu veux garder les modifications sur le disque. Que faire ?",["git restore --staged fichier.txt","git clean -f fichier.txt","git revert fichier.txt","git reset --hard"],0,"git restore --staged retire le fichier du staging sans effacer son contenu modifié dans le répertoire de travail."],
-["Tu as commité localement, mais pas encore poussé. Tu veux modifier le message du dernier commit. Quelle commande utiliser ?",["git commit --amend","git revert HEAD","git reset --hard HEAD~1","git fetch --amend"],0,"git commit --amend permet de remplacer le dernier commit local et de modifier son message."],
-["Deux personnes ont poussé des commits différents sur la même branche distante. Ton push est refusé. Quelle démarche est la plus sûre ?",["Récupérer les changements distants, les intégrer, résoudre les conflits éventuels puis pousser","Supprimer origin et recommencer","Forcer le push immédiatement","Effacer le dossier .git"],0,"Il faut intégrer l’historique distant avant de pousser. Un fetch suivi d’un merge ou rebase permet d’inspecter et de résoudre proprement."],
-["Tu veux récupérer un commit précis d’une autre branche sans fusionner toute cette branche. Quelle commande choisir ?",["git cherry-pick","git merge --all","git reset --onto","git stash"],0,"cherry-pick applique le changement d’un commit déterminé sur la branche courante."],
-["Une clé API a été poussée sur un dépôt distant. Quelle est la première mesure de sécurité ?",["Révoquer ou renouveler immédiatement la clé exposée","Ajouter la clé à .gitignore uniquement","Renommer le dépôt","Supprimer le dernier commit local seulement"],0,"Une clé publiée doit être considérée comme compromise. La révocation ou rotation est prioritaire, avant le nettoyage éventuel de l’historique."],
-["Une branche feature contient trois commits locaux et main a avancé. Tu souhaites replacer tes trois commits au-dessus de la nouvelle main avec un historique linéaire. Quelle commande correspond ?",["git rebase main","git reset --hard main","git revert main","git clean -fd"],0,"Depuis feature, git rebase main rejoue les commits propres à feature au-dessus de la pointe actuelle de main."],
-["Tu as supprimé par erreur une branche locale, mais tu connais approximativement son dernier commit. Quel outil local peut aider à retrouver cette référence ?",["git reflog","git remote prune","git clean","git archive"],0,"Le reflog peut montrer les anciens déplacements de HEAD et aider à retrouver le hash d’un commit pour recréer une branche."],
-["Une Pull Request échoue sur un test automatisé, alors que le code semble correct localement. Quelle première démarche est la plus pertinente ?",["Examiner les logs du check et reproduire l’environnement ou la commande de test","Désactiver tous les contrôles","Fusionner en contournant systématiquement les règles","Supprimer les commentaires de la PR"],0,"Les logs du check donnent l’erreur réelle ; reproduire la commande et l’environnement permet d’isoler la cause."],
-["Tu dois intégrer une correction urgente dans main sans embarquer les autres travaux d’une branche longue. Quelle approche est adaptée si la correction est un commit isolé ?",["Cherry-pick du commit de correction vers main, après vérification","Fusion complète de toute la branche longue","git clean sur main","Renommer la branche longue en main"],0,"Un cherry-pick permet de sélectionner le commit correctif sans intégrer automatiquement les autres commits de la branche."]
-]}
-];
-
-let currentLevel=0,currentQuestion=0,answers=[],completed=Array(10).fill(false),scores=Array(10).fill(null),locked=false;
-const $=id=>document.getElementById(id);
-
-function renderLevels(){
- $("levelList").innerHTML=levels.map((l,i)=>`<button class="level ${i===currentLevel?'active':''} ${completed[i]?'done':''}" ${i>0&&!completed[i-1]?'disabled':''} onclick="selectLevel(${i})"><span class="level-num">${String(i+1).padStart(2,'0')}</span><span class="level-info"><strong>${l.title}</strong><small>${l.desc}</small></span><span class="level-mark">${completed[i]?'✓':(i>0&&!completed[i-1]?'🔒':'')}</span></button>`).join('');
-}
-
-function selectLevel(i){
- if(i>0&&!completed[i-1])return;
- stopQuestionTimer();
- currentLevel=i;currentQuestion=0;answers=[];locked=false;remainingSeconds=QUESTION_SECONDS;
- renderLevels();startCountdown();
-}
-
-function renderGame(){
- const l=levels[currentLevel],g=$("game");
- if(!gameStarted){
-  g.innerHTML=`<div class="start-panel"><div class="start-icon">🚀</div><div class="eyebrow">PRÊT POUR LE DÉFI ?</div><h2>${l.title}</h2><p>Chaque question doit être résolue en 20 secondes. Le chronomètre démarre après le compte à rebours. Prépare-toi !</p><button class="btn primary" onclick="startCountdown()">▶ START</button></div>`;
-  return;
- }
- if(completed[currentLevel]&&currentQuestion===10){showResult(scores[currentLevel]);return;}
- const q=sessionQuestions[currentLevel][currentQuestion],answered=answers[currentQuestion]!==undefined,selected=answers[currentQuestion];
- const feedbackTitle=answered?(selected===-1?'⌛ Temps écoulé !':selected===q[2]?'✓ Bonne réponse !':'✕ Pas tout à fait…'):'';
- g.innerHTML=`<div class="game-head"><div><h3>Niveau ${String(currentLevel+1).padStart(2,'0')} — ${l.title}</h3><p>${l.desc}</p></div><div class="top-pill">⭐ ${currentLevel*100+(scores.slice(0,currentLevel).reduce((a,b)=>a+(b||0),0))} XP</div></div>
- <div class="progress-wrap"><div class="progress" style="width:${currentQuestion*10}%"></div></div>
- <div class="q-meta"><span>QUESTION ${currentQuestion+1} / 10</span><span>+10 XP par bonne réponse</span></div>
- <div class="timer-panel"><span class="timer-label">TEMPS RESTANT</span><strong class="timer-readout" id="timerReadout">${remainingSeconds.toFixed(1)}s</strong><div class="timer-track"><div class="timer-fill" id="timerFill" style="width:${remainingSeconds/QUESTION_SECONDS*100}%"></div></div></div>
- <p class="question">${q[0]}</p><div class="options">${q[1].map((o,i)=>`<button class="option ${answered&&i===q[2]?'correct':''} ${answered&&i===selected&&i!==q[2]?'wrong':''}" ${answered?'disabled':''} onclick="answer(${i})"><span class="letter">${String.fromCharCode(65+i)}</span><span>${o}</span></button>`).join('')}</div>
- <div class="feedback ${answered?'show':''} ${answered?(selected===-1?'timeout':selected===q[2]?'good':'bad'):''}"><strong>${feedbackTitle}</strong><p>${answered?q[3]:''}</p></div>
- <div class="actions"><button class="btn" onclick="restartLevel()">↻ Recommencer</button><button class="btn primary" ${!answered?'disabled':''} onclick="nextQuestion()">${currentQuestion===9?'Voir le résultat':'Question suivante →'}</button></div>`;
- if(!answered)startQuestionTimer();
-}
-
-function startQuestionTimer(){
- stopQuestionTimer();
- remainingSeconds=QUESTION_SECONDS;questionDeadline=Date.now()+QUESTION_SECONDS*1000;
- const paint=()=>{
-  const left=Math.max(0,(questionDeadline-Date.now())/1000);remainingSeconds=left;
-  const readout=$('timerReadout'),fill=$('timerFill');
-  if(readout)readout.textContent=left.toFixed(1)+'s';
-  if(fill){fill.style.width=(left/QUESTION_SECONDS*100)+'%';fill.classList.toggle('warning',left<=12&&left>5);fill.classList.toggle('danger',left<=5);}
-  if(left<=0){
-   stopQuestionTimer();answers[currentQuestion]=-1;renderGame();
-   timeoutAdvance=setTimeout(()=>{if(answers[currentQuestion]===-1)nextQuestion();},1400);
+  if (score === 9) {
+    return {
+      title: 'Exceptionnel !',
+      message: 'Tu frôles la perfection ! Une seule petite erreur ne doit pas te faire oublier tout ce que tu as réussi. Continue sur cette lancée !'
+    };
   }
- };
- paint();questionTimer=setInterval(paint,100);
+
+  if (score === 8) {
+    return {
+      title: 'Excellent travail !',
+      message: 'Tu as de très bonnes bases et tu avances avec assurance. Encore un petit effort pour viser le sans-faute !'
+    };
+  }
+
+  if (score === 7) {
+    return {
+      title: 'Bien joué, niveau validé !',
+      message: 'Tu as atteint ton objectif et tu peux passer à la suite. Garde confiance : chaque niveau te rend plus autonome.'
+    };
+  }
+
+  if (score >= 5) {
+    return {
+      title: 'Tu y es presque !',
+      message: 'Il ne manque que quelques bonnes réponses. Tu as déjà compris une bonne partie : relis les explications, repère ce qui t’a échappé et retente ta chance. Tu peux le faire !'
+    };
+  }
+
+  if (score >= 3) {
+    return {
+      title: 'Chaque essai te fait progresser !',
+      message: 'Ce niveau était peut-être un peu corsé, et c’est normal d’apprendre étape par étape. Prends le temps de revoir les explications : tu feras mieux au prochain essai.'
+    };
+  }
+
+  return {
+    title: 'Pas de découragement !',
+    message: 'Le but est d’apprendre, pas de tout savoir du premier coup. Reprends les notions tranquillement, puis reviens tenter ta chance. La progression commence ici !'
+  };
 }
 
-function answer(i){
- if(!gameStarted||answers[currentQuestion]!==undefined)return;
- stopQuestionTimer();answers[currentQuestion]=i;renderGame();
+function celebratePerfectScore() {
+  const old = document.querySelector('.confetti-layer');
+  if (old) old.remove();
+
+  const layer = document.createElement('div');
+  layer.className = 'confetti-layer';
+  layer.setAttribute('aria-hidden', 'true');
+
+  const colors = ['#ffd166', '#56d8e8', '#65dda1', '#ff7185', '#b69cff', '#ffffff'];
+
+  for (let i = 0; i < 110; i++) {
+    const piece = document.createElement('i');
+    piece.className = 'confetti-piece';
+
+    const left = Math.random() * 100;
+    const drift = (Math.random() - .5) * 260;
+    const duration = 2.8 + Math.random() * 2.2;
+    const delay = Math.random() * .8;
+    const rotation = Math.random() * 180;
+    const spin = (360 + Math.random() * 900) + 'deg';
+
+    piece.style.left = left + '%';
+    piece.style.background = colors[i % colors.length];
+    piece.style.setProperty('--drift', drift + 'px');
+    piece.style.setProperty('--duration', duration + 's');
+    piece.style.setProperty('--delay', delay + 's');
+    piece.style.setProperty('--rotation', rotation + 'deg');
+    piece.style.setProperty('--spin', spin);
+
+    if (i % 3 === 0) {
+      piece.style.width = '7px';
+      piece.style.height = '7px';
+      piece.style.borderRadius = '50%';
+    }
+
+    layer.appendChild(piece);
+  }
+
+  document.body.appendChild(layer);
+  setTimeout(() => layer.remove(), 6000);
 }
 
-async function nextQuestion(){
- if(answers[currentQuestion]===undefined||locked)return;
- stopQuestionTimer();
- if(currentQuestion<9){currentQuestion++;remainingSeconds=QUESTION_SECONDS;renderGame();return;}
- locked=true;
- const score=answers.reduce((s,a,i)=>s+(a===sessionQuestions[currentLevel][i][2]?1:0),0);
- scores[currentLevel]=score;
- completed[currentLevel]=score>=7;
- currentQuestion=10;
- renderLevels();
- await saveLevelResult(currentLevel+1,score);
- locked=false;
- showResult(score);
+function showResult(score) {
+  const g = $('game');
+  const passed = score >= 7;
+  const unlocked = currentLevel < 9 && passed;
+  const appreciation = appreciationForScore(score);
+
+  if (!passed) {
+    completed[currentLevel] = false;
+  }
+
+  g.innerHTML = `
+    <div class="result ${score === 10 ? 'perfect' : ''}">
+      <div class="medal">${score === 10 ? '🏆' : score >= 7 ? '🎖️' : '🧩'}</div>
+
+      <div class="eyebrow">NIVEAU ${currentLevel + 1} TERMINÉ</div>
+
+      <h2>
+        ${score === 10
+          ? 'Un sans-faute !'
+          : score >= 7
+            ? 'Niveau validé !'
+            : 'On continue à progresser !'}
+      </h2>
+
+      <div class="score-big">${score}/10</div>
+
+      <div class="appreciation">
+        <strong>${appreciation.title}</strong>
+        ${appreciation.message}
+      </div>
+
+      <p>
+        ${passed
+          ? 'Bravo ! Tu as validé ce niveau et gagné ' + (score * 10) + ' XP.'
+          : 'Il faut obtenir au moins 7/10 pour débloquer le niveau suivant. Tu peux recommencer quand tu le souhaites.'}
+      </p>
+
+      <div class="hero-stats" style="justify-content:center">
+        <div class="stat"><strong>${score * 10} XP</strong>Gagnés à ce niveau</div>
+        <div class="stat"><strong>${completed.filter(Boolean).length}/10</strong>Niveaux validés</div>
+        <div class="stat"><strong>${completed.filter(Boolean).length * 10}/100</strong>Questions validées</div>
+      </div>
+
+      <div class="result-actions">
+        <button class="btn" onclick="restartLevel()">
+          ↻ ${score >= 7 ? 'Rejouer le niveau' : 'Réessayer'}
+        </button>
+
+        ${unlocked
+          ? `<button class="btn primary" onclick="selectLevel(${currentLevel + 1})">Niveau suivant →</button>`
+          : currentLevel === 9 && score >= 7
+            ? '<button class="btn primary" onclick="showFinal()">Voir le bilan final →</button>'
+            : ''}
+      </div>
+    </div>
+  `;
+
+  if (score === 10) {
+    celebratePerfectScore();
+  }
 }
 
-function appreciationForScore(score){
- if(score===10)return {title:'INCROYABLE ! SCORE PARFAIT !',message:'10/10 ! Tu maîtrises parfaitement ce niveau. Ton travail et ta concentration ont payé : savoure cette victoire, tu peux être fier de toi !'};
- if(score===9)return {title:'Exceptionnel !',message:'Tu frôles la perfection ! Une seule petite erreur ne doit pas te faire oublier tout ce que tu as réussi. Continue sur cette lancée !'};
- if(score===8)return {title:'Excellent travail !',message:'Tu as de très bonnes bases et tu avances avec assurance. Encore un petit effort pour viser le sans-faute !'};
- if(score===7)return {title:'Bien joué, niveau validé !',message:'Tu as atteint ton objectif et tu peux passer à la suite. Garde confiance : chaque niveau te rend plus autonome.'};
- if(score>=5)return {title:'Tu y es presque !',message:'Il ne manque que quelques bonnes réponses. Tu as déjà compris une bonne partie : relis les explications, repère ce qui t’a échappé et retente ta chance. Tu peux le faire !'};
- if(score>=3)return {title:'Chaque essai te fait progresser !',message:'Ce niveau était peut-être un peu corsé, et c’est normal d’apprendre étape par étape. Prends le temps de revoir les explications : tu feras mieux au prochain essai.'};
- return {title:'Pas de découragement !',message:'Le but est d’apprendre, pas de tout savoir du premier coup. Reprends les notions tranquillement, puis reviens tenter ta chance. La progression commence ici !'};
+function restartLevel() {
+  stopQuestionTimer();
+
+  completed[currentLevel] = false;
+  scores[currentLevel] = null;
+
+  currentQuestion = 0;
+  answers = [];
+  remainingSeconds = QUESTION_SECONDS;
+
+  renderLevels();
+  startCountdown();
 }
 
-function celebratePerfectScore(){
- const old=document.querySelector('.confetti-layer');if(old)old.remove();
- const layer=document.createElement('div');layer.className='confetti-layer';layer.setAttribute('aria-hidden','true');
- const colors=['#ffd166','#56d8e8','#65dda1','#ff7185','#b69cff','#ffffff'];
- for(let i=0;i<110;i++){
-  const piece=document.createElement('i');piece.className='confetti-piece';
-  const left=Math.random()*100,drift=(Math.random()-.5)*260,duration=2.8+Math.random()*2.2,delay=Math.random()*.8,rotation=Math.random()*180,spin=(360+Math.random()*900)+'deg';
-  piece.style.left=left+'%';piece.style.background=colors[i%colors.length];piece.style.setProperty('--drift',drift+'px');piece.style.setProperty('--duration',duration+'s');piece.style.setProperty('--delay',delay+'s');piece.style.setProperty('--rotation',rotation+'deg');piece.style.setProperty('--spin',spin);
-  if(i%3===0){piece.style.width='7px';piece.style.height='7px';piece.style.borderRadius='50%';}
-  layer.appendChild(piece);
- }
- document.body.appendChild(layer);setTimeout(()=>layer.remove(),6000);
+function showFinal() {
+  const total = scores.reduce((a, b) => a + (b || 0), 0);
+  const g = $('game');
+
+  g.innerHTML = `
+    <div class="result">
+      <div class="medal">🏆</div>
+      <div class="eyebrow">MISSION ACCOMPLIE</div>
+      <h2>Tu as terminé Git Quest !</h2>
+
+      <div class="score-big">${total}/100</div>
+
+      <p>
+        ${total >= 90
+          ? 'Maîtrise remarquable !'
+          : total >= 75
+            ? 'Très bon parcours !'
+            : total >= 60
+              ? 'Bon socle de compétences.'
+              : 'Tu as parcouru les 10 niveaux : continue à pratiquer pour consolider tes acquis.'}
+      </p>
+
+      <div class="hero-stats" style="justify-content:center">
+        ${scores.map((s, i) => `
+          <div class="stat">
+            <strong>${s === null ? '—' : s + '/10'}</strong>
+            Niveau ${i + 1}
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="result-actions">
+        <button class="btn primary" onclick="location.reload()">
+          Recommencer toute la mission
+        </button>
+      </div>
+    </div>
+  `;
 }
 
-function showResult(score){
- const g=$("game"),passed=score>=7,unlocked=currentLevel<9&&passed,appreciation=appreciationForScore(score);
- if(!passed)completed[currentLevel]=false;
- g.innerHTML=`<div class="result ${score===10?'perfect':''}"><div class="medal">${score===10?'🏆':score>=7?'🎖️':'🧩'}</div><div class="eyebrow">NIVEAU ${currentLevel+1} TERMINÉ</div><h2>${score===10?'Un sans-faute !':score>=7?'Niveau validé !':'On continue à progresser !'}</h2><div class="score-big">${score}/10</div><div class="appreciation"><strong>${appreciation.title}</strong>${appreciation.message}</div><p>${passed?'Bravo ! Tu as validé ce niveau et gagné '+(score*10)+' XP.':'Il faut obtenir au moins 7/10 pour débloquer le niveau suivant. Tu peux recommencer quand tu le souhaites.'}</p><div class="hero-stats" style="justify-content:center"><div class="stat"><strong>${score*10} XP</strong>Gagnés à ce niveau</div><div class="stat"><strong>${completed.filter(Boolean).length}/10</strong>Niveaux validés</div><div class="stat"><strong>${completed.filter(Boolean).length*10}/100</strong>Questions validées</div></div><div class="result-actions"><button class="btn" onclick="restartLevel()">↻ ${score>=7?'Rejouer le niveau':'Réessayer'}</button>${unlocked?`<button class="btn primary" onclick="selectLevel(${currentLevel+1})">Niveau suivant →</button>`:currentLevel===9&&score>=7?'<button class="btn primary" onclick="showFinal()">Voir le bilan final →</button>':''}</div></div>`;
- if(score===10)celebratePerfectScore();
-}
+/* INITIALISATION */
+$('usernameInput').value = playerName;
 
-function restartLevel(){
- stopQuestionTimer();completed[currentLevel]=false;scores[currentLevel]=null;currentQuestion=0;answers=[];remainingSeconds=QUESTION_SECONDS;renderLevels();startCountdown();
-}
+$('userChip').textContent = playerName
+  ? 'Joueur : ' + playerName
+  : 'Joueur : —';
 
-function showFinal(){
- const total=scores.reduce((a,b)=>a+(b||0),0),g=$("game");
- g.innerHTML=`<div class="result"><div class="medal">🏆</div><div class="eyebrow">MISSION ACCOMPLIE</div><h2>Tu as terminé Git Quest !</h2><div class="score-big">${total}/100</div><p>${total>=90?'Maîtrise remarquable !':total>=75?'Très bon parcours !':total>=60?'Bon socle de compétences.':'Tu as parcouru les 10 niveaux : continue à pratiquer pour consolider tes acquis.'}</p><div class="hero-stats" style="justify-content:center">${scores.map((s,i)=>`<div class="stat"><strong>${s===null?'—':s+'/10'}</strong>Niveau ${i+1}</div>`).join('')}</div><div class="result-actions"><button class="btn primary" onclick="location.reload()">Recommencer toute la mission</button></div></div>`;
-}
+$('welcomeScreen').style.display = 'none';
 
-/* Initialisation : l'identification reste cachée.
-   Elle sera affichée uniquement si le joueur appuie sur START sans pseudo enregistré. */
-renderLevels();
-renderGame();
-
-$('usernameInput').value=playerName;
-$('userChip').textContent=playerName?'Joueur : '+playerName:'Joueur : —';
-$('welcomeScreen').style.display='none';
+/* On charge les questions avant de lancer le jeu. */
+loadQuestions();
 </script>
 </body>
 </html>

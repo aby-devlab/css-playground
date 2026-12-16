@@ -1,4 +1,4 @@
-CSS Lab
+## CSS Lab
 
 Un espace dédié aux projets et aux expérimentations Web réalisés dans le cadre du module Interface Utilisateur Statique et Adaptative.
 

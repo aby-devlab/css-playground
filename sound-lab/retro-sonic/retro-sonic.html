@@ -65,8 +65,25 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;ma
 .reel{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle,#c9c1ad 0 8%,#5c5b55 9% 13%,#d3cbb9 14% 22%,#55554f 23% 28%,#b7b09e 29% 42%,#55554f 43% 48%,#ddd4c0 49% 60%,#5e5b52 61% 68%,#c6bda9 69%);border:3px solid #746b5b;position:relative;box-shadow:0 3px 5px #0003}
 .reel:after{content:"";position:absolute;inset:27px;border-radius:50%;background:#34352f;border:4px solid #a9a18e;box-shadow:inset 0 0 0 4px #66645b}
 .reel:before{content:"";position:absolute;width:7px;height:7px;top:12px;left:50%;transform:translateX(-50%);border-radius:50%;background:#55544d;z-index:2;box-shadow:0 56px #55544d}
-@keyframes spin{to{transform:rotate(360deg)}}
-.playing .reel{animation:spin 1.8s linear infinite}
+
+@keyframes spin{
+  to{transform:rotate(360deg)}
+}
+
+/* Normal playback */
+.walkman.playing .reel{
+  animation:spin 1.8s linear infinite;
+}
+
+/* Rewind: fast rotation in reverse */
+.walkman.rewinding .reel{
+  animation:spin .28s linear infinite reverse;
+}
+
+/* Fast-forward: fast rotation in the normal direction */
+.walkman.fast-forwarding .reel{
+  animation:spin .28s linear infinite;
+}
 
 .tape-window{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:100px;height:20px;background:#4a493f;border-radius:4px;z-index:3;opacity:.8}
 .controls{display:flex;justify-content:center;gap:8px;margin:18px 0;flex-wrap:wrap}
@@ -364,10 +381,8 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
   <div class="track-navigation">
     <span class="track-navigation-label" id="trackNavigationLabel">TRACKS · 0</span>
     <div class="track-navigation-controls">
-      <button class="track-nav-btn" id="trackUpBtn"
-        title="Scroll up through tracks" aria-label="Scroll up through tracks" disabled>▲</button>
-      <button class="track-nav-btn" id="trackDownBtn"
-        title="Scroll down through tracks" aria-label="Scroll down through tracks" disabled>▼</button>
+      <button class="track-nav-btn" id="trackUpBtn" title="Scroll up through tracks" aria-label="Scroll up through tracks" disabled>▲</button>
+      <button class="track-nav-btn" id="trackDownBtn" title="Scroll down through tracks" aria-label="Scroll down through tracks" disabled>▼</button>
     </div>
   </div>
 
@@ -612,6 +627,24 @@ const trackDownBtn = document.getElementById("trackDownBtn");
 const trackNavigationLabel = document.getElementById("trackNavigationLabel");
 
 /* --------------------------------
+   REEL ROTATION STATE
+--------------------------------- */
+
+function setReelDirection(direction){
+  walkman.classList.remove("rewinding","fast-forwarding");
+
+  if(direction < 0){
+    walkman.classList.add("rewinding");
+  }else if(direction > 0){
+    walkman.classList.add("fast-forwarding");
+  }else if(playing){
+    walkman.classList.add("playing");
+  }else{
+    walkman.classList.remove("playing");
+  }
+}
+
+/* --------------------------------
    TRACK LIST NAVIGATION
 --------------------------------- */
 
@@ -622,8 +655,7 @@ function updateTrackNavigation(){
   trackUpBtn.disabled = !canScroll || trackList.scrollTop <= 2;
   trackDownBtn.disabled = !canScroll || trackList.scrollTop >= maxScroll-2;
 
-  trackNavigationLabel.textContent =
-    `TRACKS · ${tracks.length}`;
+  trackNavigationLabel.textContent = `TRACKS · ${tracks.length}`;
 }
 
 function scrollTrackList(direction){
@@ -634,20 +666,11 @@ function scrollTrackList(direction){
   const gap = parseFloat(styles.rowGap) || 0;
   const distance = firstTrack.getBoundingClientRect().height + gap;
 
-  trackList.scrollBy({
-    top:direction*distance,
-    behavior:"smooth"
-  });
+  trackList.scrollBy({top:direction*distance,behavior:"smooth"});
 }
 
-trackUpBtn.addEventListener("click",()=>{
-  scrollTrackList(-1);
-});
-
-trackDownBtn.addEventListener("click",()=>{
-  scrollTrackList(1);
-});
-
+trackUpBtn.addEventListener("click",()=>scrollTrackList(-1));
+trackDownBtn.addEventListener("click",()=>scrollTrackList(1));
 trackList.addEventListener("scroll",updateTrackNavigation);
 window.addEventListener("resize",updateTrackNavigation);
 
@@ -679,10 +702,7 @@ function updateRepeatButton(){
     ? "Repeat is on — click to turn off"
     : "Repeat is off — click to turn on";
 
-  repeatBtn.setAttribute(
-    "aria-label",
-    repeatEnabled ? "Repeat is on" : "Repeat is off"
-  );
+  repeatBtn.setAttribute("aria-label",repeatEnabled?"Repeat is on":"Repeat is off");
 }
 
 repeatBtn.addEventListener("click",()=>{
@@ -694,9 +714,7 @@ repeatBtn.addEventListener("click",()=>{
       ? "REPEAT ENABLED · " + currentTapeName.toUpperCase()
       : "PLAYING · " + currentTapeName.toUpperCase();
   }else{
-    statusEl.textContent = repeatEnabled
-      ? "REPEAT ENABLED"
-      : "REPEAT DISABLED";
+    statusEl.textContent = repeatEnabled ? "REPEAT ENABLED" : "REPEAT DISABLED";
   }
 });
 
@@ -707,19 +725,13 @@ updateRepeatButton();
 --------------------------------- */
 
 function getTrackDuration(track){
-  if(!track || !track.notes || !track.notes.length || !track.bpm){
-    return 0;
-  }
-
-  const stepDuration = 60 / track.bpm / 2;
-  return track.notes.length * stepDuration;
+  if(!track || !track.notes || !track.notes.length || !track.bpm) return 0;
+  return track.notes.length * (60/track.bpm/2);
 }
 
 function updateDurationDisplay(){
   const track = tracks[currentTrack];
-
   playDuration = getTrackDuration(track);
-
   durationEl.textContent = formatTime(playDuration);
   elapsedEl.textContent = formatTime(elapsedBeforePause);
 }
@@ -730,21 +742,13 @@ function updateDurationDisplay(){
 
 function registerSource(source){
   activeSources.add(source);
-
-  source.addEventListener("ended",()=>{
-    activeSources.delete(source);
-  });
+  source.addEventListener("ended",()=>activeSources.delete(source));
 }
 
 function stopAllAudioSources(){
   activeSources.forEach(source=>{
-    try{
-      source.stop();
-    }catch(error){
-      // Source may already have stopped.
-    }
+    try{source.stop();}catch(error){}
   });
-
   activeSources.clear();
 }
 
@@ -845,9 +849,7 @@ function validateTape(text,filename="cassette.txt"){
   });
 
   sections.forEach(section=>{
-    if(!foundSections[section]){
-      errors.push(`MISSING SECTION [${section}]`);
-    }
+    if(!foundSections[section]) errors.push(`MISSING SECTION [${section}]`);
   });
 
   const tape = values.TAPE;
@@ -901,12 +903,8 @@ function validateTape(text,filename="cassette.txt"){
       if(numbers.some(n=>n!==0 && n!==1)){
         errors.push(`INVALID ${key.toUpperCase()} — USE ONLY 0 OR 1`);
       }
-    }else{
-      if(numbers.some(n=>n<0 || n>127)){
-        errors.push(
-          `INVALID ${key.toUpperCase()} — USE 0 FOR SILENCE OR MIDI VALUES 1 TO 127`
-        );
-      }
+    }else if(numbers.some(n=>n<0 || n>127)){
+      errors.push(`INVALID ${key.toUpperCase()} — USE 0 FOR SILENCE OR MIDI VALUES 1 TO 127`);
     }
   });
 
@@ -932,11 +930,7 @@ function validateTape(text,filename="cassette.txt"){
     }
   });
 
-  return {
-    valid:errors.length===0,
-    errors,
-    filename
-  };
+  return {valid:errors.length===0,errors,filename};
 }
 
 /* --------------------------------
@@ -998,20 +992,14 @@ function parseTape(text,filename="cassette.txt"){
 async function getFolderFiles(path){
   const response = await fetch(getGitHubCollectionURL(path),{
     cache:"no-store",
-    headers:{
-      "Accept":"application/vnd.github+json"
-    }
+    headers:{"Accept":"application/vnd.github+json"}
   });
 
   if(!response.ok){
     if(response.status === 404) return [];
-
     if(response.status === 403){
-      throw new Error(
-        "GITHUB API RATE LIMIT OR ACCESS RESTRICTION. Try again later."
-      );
+      throw new Error("GITHUB API RATE LIMIT OR ACCESS RESTRICTION. Try again later.");
     }
-
     throw new Error(`GITHUB API ERROR — HTTP ${response.status} (${path})`);
   }
 
@@ -1056,7 +1044,6 @@ async function loadCollection(){
 
     for(const path of COLLECTION_PATHS){
       checkedFolders.push(path);
-
       try{
         const files = await getFolderFiles(path);
         allTapeFiles.push(...files);
@@ -1066,7 +1053,6 @@ async function loadCollection(){
     }
 
     const uniqueFiles = new Map();
-
     allTapeFiles.forEach(file=>{
       const key = file.path || file.name;
       if(!uniqueFiles.has(key)) uniqueFiles.set(key,file);
@@ -1076,10 +1062,7 @@ async function loadCollection(){
 
     if(!tapeFiles.length){
       if(folderErrors.length) throw new Error(folderErrors.join(" | "));
-
-      throw new Error(
-        "NO .TXT FILES FOUND. Checked: " + checkedFolders.join(" and ")
-      );
+      throw new Error("NO .TXT FILES FOUND. Checked: " + checkedFolders.join(" and "));
     }
 
     const loadedTapes = [];
@@ -1089,7 +1072,6 @@ async function loadCollection(){
       tapeFiles.map(async file=>{
         try{
           const tapeResponse = await fetch(file.download_url,{cache:"no-store"});
-
           if(!tapeResponse.ok) throw new Error(`HTTP ${tapeResponse.status}`);
 
           const content = await tapeResponse.text();
@@ -1117,9 +1099,7 @@ async function loadCollection(){
     }
 
     loadedTapes.sort((a,b)=>
-      a.filename.localeCompare(b.filename,undefined,{
-        numeric:true,sensitivity:"base"
-      })
+      a.filename.localeCompare(b.filename,undefined,{numeric:true,sensitivity:"base"})
     );
 
     tracks = loadedTapes;
@@ -1149,9 +1129,7 @@ async function loadCollection(){
     renderTracks();
     updateEmptyPlayer();
 
-    document.getElementById("collectionCount").textContent =
-      "COLLECTION · CONNECTION ERROR";
-
+    document.getElementById("collectionCount").textContent = "COLLECTION · CONNECTION ERROR";
     document.getElementById("collectionErrors").textContent = error.message;
     statusEl.textContent = "COLLECTION UNAVAILABLE";
 
@@ -1182,6 +1160,7 @@ function updateEmptyPlayer(){
   progressFill.style.width = "0%";
 
   playBtn.disabled = true;
+  setReelDirection(0);
 }
 
 /* --------------------------------
@@ -1208,9 +1187,7 @@ function renderTracks(){
     item.className = "track" + (i===currentTrack?" active":"");
 
     item.innerHTML = `
-      <div class="track-color"
-        style="background:${escapeHTML(track.color)};box-shadow:0 0 12px ${escapeHTML(track.color)}55">
-      </div>
+      <div class="track-color" style="background:${escapeHTML(track.color)};box-shadow:0 0 12px ${escapeHTML(track.color)}55"></div>
       <div style="min-width:0">
         <div class="track-name">${escapeHTML(track.title)}</div>
         <div class="track-desc">${escapeHTML(track.style)} · ${escapeHTML(track.artist)}</div>
@@ -1243,14 +1220,10 @@ function updateTrackInfo(){
   const t = tracks[currentTrack];
 
   document.documentElement.style.setProperty("--accent",t.color);
-
   document.getElementById("nowTitle").textContent = t.title.toUpperCase();
   document.getElementById("nowStyle").textContent = `${t.style} · ${t.artist}`;
   document.getElementById("nowBpm").textContent = `${t.bpm} BPM`;
-
-  document.getElementById("cassetteLabel").childNodes[0].textContent =
-    t.title.toUpperCase();
-
+  document.getElementById("cassetteLabel").childNodes[0].textContent = t.title.toUpperCase();
   document.getElementById("cassetteSub").textContent = "SIDE A · SYNTH TAPE";
 
   currentTapeName = t.title;
@@ -1273,7 +1246,6 @@ function updateTrackInfo(){
 function ensureAudio(){
   if(!audioCtx){
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-
     masterGain = audioCtx.createGain();
     masterGain.gain.value = Number(document.getElementById("volume").value);
     masterGain.connect(audioCtx.destination);
@@ -1299,7 +1271,6 @@ function tone(freq,time,duration,wave,volume){
   gain.connect(masterGain);
 
   registerSource(osc);
-
   osc.start(time);
   osc.stop(time+duration+.03);
 }
@@ -1323,7 +1294,6 @@ function drumKick(time){
   gain.connect(masterGain);
 
   registerSource(osc);
-
   osc.start(time);
   osc.stop(time+.17);
 }
@@ -1353,7 +1323,6 @@ function drumNoise(time,duration,volume,highpass){
   gain.connect(masterGain);
 
   registerSource(source);
-
   source.start(time);
   source.stop(time+duration);
 }
@@ -1376,20 +1345,16 @@ function scheduleStep(time){
 
   if(t.bass.length && stepIndex%2===0){
     const bassNote = t.bass[Math.floor(stepIndex/2)%t.bass.length];
-
     if(bassNote>0){
-      tone(midiToFreq(bassNote),time,
-        Math.min(stepDuration*1.7,remainingDuration),"triangle",.22);
+      tone(midiToFreq(bassNote),time,Math.min(stepDuration*1.7,remainingDuration),"triangle",.22);
     }
   }
 
   if(t.chords.length && stepIndex%4===0){
     const root = t.chords[Math.floor(stepIndex/4)%t.chords.length];
-
     if(root>0){
       [root,root+4,root+7].forEach((chordNote,i)=>{
-        tone(midiToFreq(chordNote),time+i*.008,
-          Math.min(stepDuration*3,remainingDuration),"triangle",.045);
+        tone(midiToFreq(chordNote),time+i*.008,Math.min(stepDuration*3,remainingDuration),"triangle",.045);
       });
     }
   }
@@ -1410,10 +1375,7 @@ function scheduler(){
 
   const track = tracks[currentTrack];
 
-  while(
-    nextStepTime < audioCtx.currentTime+.12 &&
-    stepIndex < track.notes.length
-  ){
+  while(nextStepTime < audioCtx.currentTime+.12 && stepIndex < track.notes.length){
     scheduleStep(nextStepTime);
     nextStepTime += 60/track.bpm/2;
   }
@@ -1437,7 +1399,6 @@ function playShuttleStep(index){
 
   if(t.bass.length && index%2===0){
     const bassNote = t.bass[Math.floor(index/2)%t.bass.length];
-
     if(bassNote>0){
       tone(midiToFreq(bassNote),now,stepDuration*.7,"triangle",.19);
     }
@@ -1445,7 +1406,6 @@ function playShuttleStep(index){
 
   if(t.chords.length && index%4===0){
     const root = t.chords[Math.floor(index/4)%t.chords.length];
-
     if(root>0){
       [root,root+4,root+7].forEach((chordNote,i)=>{
         tone(midiToFreq(chordNote),now+i*.008,stepDuration*.8,"triangle",.04);
@@ -1470,10 +1430,7 @@ function getCurrentElapsed(){
   if(shuttleDirection) return shuttlePosition;
 
   if(playing && audioCtx){
-    return Math.max(0,Math.min(
-      playDuration,
-      elapsedBeforePause + audioCtx.currentTime-startTime
-    ));
+    return Math.max(0,Math.min(playDuration,elapsedBeforePause+audioCtx.currentTime-startTime));
   }
 
   return elapsedBeforePause;
@@ -1486,10 +1443,7 @@ function setPlaybackPosition(position){
   elapsedBeforePause = Math.max(0,Math.min(playDuration,position));
 
   const stepDuration = 60/track.bpm/2;
-  stepIndex = Math.min(
-    track.notes.length,
-    Math.floor(elapsedBeforePause/stepDuration)
-  );
+  stepIndex = Math.min(track.notes.length,Math.floor(elapsedBeforePause/stepDuration));
 
   updateProgressDisplay(elapsedBeforePause);
 }
@@ -1513,16 +1467,13 @@ function startPlayback(){
   }
 
   const stepDuration = 60/track.bpm/2;
-
-  stepIndex = Math.min(
-    track.notes.length,
-    Math.floor(elapsedBeforePause/stepDuration)
-  );
+  stepIndex = Math.min(track.notes.length,Math.floor(elapsedBeforePause/stepDuration));
 
   stopAllAudioSources();
 
   playing = true;
-  walkman.classList.add("playing");
+  setReelDirection(0);
+
   playBtn.textContent = "❚❚";
   playBtn.title = "Pause";
 
@@ -1542,9 +1493,7 @@ function startPlayback(){
 function pausePlayback(){
   if(!playing) return;
 
-  if(shuttleDirection){
-    stopShuttle(false);
-  }
+  if(shuttleDirection) stopShuttle(false);
 
   const elapsed = getCurrentElapsed();
 
@@ -1561,8 +1510,8 @@ function pausePlayback(){
   elapsedBeforePause = Math.max(0,Math.min(playDuration,elapsed));
 
   stopAllAudioSources();
+  setReelDirection(0);
 
-  walkman.classList.remove("playing");
   playBtn.textContent = "▶";
   playBtn.title = "Play";
   statusEl.textContent = "PAUSED";
@@ -1603,11 +1552,11 @@ function finishPlayback(){
 
   cancelAnimationFrame(progressAnimation);
   stopAllAudioSources();
+  setReelDirection(0);
 
   elapsedBeforePause = playDuration;
   stepIndex = tracks[currentTrack].notes.length;
 
-  walkman.classList.remove("playing");
   playBtn.textContent = "▶";
   playBtn.title = "Play";
 
@@ -1632,7 +1581,8 @@ function stopPlayback(){
   elapsedBeforePause = 0;
   stepIndex = 0;
 
-  walkman.classList.remove("playing");
+  setReelDirection(0);
+
   playBtn.textContent = "▶";
   playBtn.title = "Play";
 
@@ -1668,10 +1618,7 @@ function updateShuttle(){
   if(!track) return;
 
   const stepDuration = 60/track.bpm/2;
-  const currentStep = Math.min(
-    track.notes.length-1,
-    Math.floor(shuttlePosition/stepDuration)
-  );
+  const currentStep = Math.min(track.notes.length-1,Math.floor(shuttlePosition/stepDuration));
 
   if(currentStep !== shuttleLastAudibleStep){
     stopAllAudioSources();
@@ -1700,15 +1647,11 @@ function updateShuttle(){
 
 function startShuttle(direction){
   if(!tracks.length || !playDuration) return;
-
   if(shuttleDirection === direction) return;
 
   if(shuttleDirection) stopShuttle(true);
 
-  if(!playing){
-    startPlayback();
-  }
-
+  if(!playing) startPlayback();
   if(!playing) return;
 
   ensureAudio();
@@ -1726,6 +1669,9 @@ function startShuttle(direction){
 
   rewindBtn.classList.toggle("shuttling",direction<0);
   fastForwardBtn.classList.toggle("shuttling",direction>0);
+
+  /* Immediately switch reel direction and speed */
+  setReelDirection(direction);
 
   statusEl.textContent = direction<0
     ? "REWINDING · 3× SPEED"
@@ -1750,19 +1696,17 @@ function stopShuttle(resumePlayback=true){
   fastForwardBtn.classList.remove("shuttling");
 
   stopAllAudioSources();
-
   setPlaybackPosition(finalPosition);
+
+  /* Return to normal forward rotation if playback resumes */
+  setReelDirection(0);
 
   if(resumePlayback && playing){
     const track = tracks[currentTrack];
 
     if(track){
       const stepDuration = 60/track.bpm/2;
-
-      stepIndex = Math.min(
-        track.notes.length,
-        Math.floor(elapsedBeforePause/stepDuration)
-      );
+      stepIndex = Math.min(track.notes.length,Math.floor(elapsedBeforePause/stepDuration));
 
       startTime = audioCtx.currentTime-elapsedBeforePause;
       nextStepTime = audioCtx.currentTime+.05;
@@ -1903,7 +1847,6 @@ progressBar.addEventListener("click",e=>{
   if(shuttleDirection) stopShuttle(false);
 
   const rect=progressBar.getBoundingClientRect();
-
   const pct=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
   const targetTime=pct*playDuration;
   const wasPlaying=playing;
@@ -1918,7 +1861,7 @@ progressBar.addEventListener("click",e=>{
       playing=false;
       elapsedBeforePause=playDuration;
       stepIndex=tracks[currentTrack].notes.length;
-      walkman.classList.remove("playing");
+      setReelDirection(0);
       playBtn.textContent="▶";
       playBtn.title="Play";
       statusEl.textContent="TRACK FINISHED";
@@ -1977,9 +1920,7 @@ fileInput.addEventListener("change",async event=>{
     renderTracks();
     updateTrackInfo();
 
-    document.getElementById("collectionCount").textContent=
-      "COLLECTION · 1 LOCAL TAPE";
-
+    document.getElementById("collectionCount").textContent="COLLECTION · 1 LOCAL TAPE";
     document.getElementById("collectionErrors").textContent=
       "Local cassette loaded. Use Reload collection to restore the GitHub library.";
 
@@ -1998,25 +1939,16 @@ fileInput.addEventListener("change",async event=>{
 --------------------------------- */
 
 playBtn.addEventListener("click",togglePlayback);
-
 document.getElementById("stopBtn").addEventListener("click",stopPlayback);
 
-document.getElementById("prevBtn").addEventListener("click",()=>{
-  changeTrack(-1);
-});
-
-document.getElementById("nextBtn").addEventListener("click",()=>{
-  changeTrack(1);
-});
+document.getElementById("prevBtn").addEventListener("click",()=>changeTrack(-1));
+document.getElementById("nextBtn").addEventListener("click",()=>changeTrack(1));
 
 reloadBtn.addEventListener("click",loadCollection);
 
 document.getElementById("volume").addEventListener("input",e=>{
   const value=Number(e.target.value);
-
-  document.getElementById("volumeValue").textContent=
-    Math.round(value*100)+"%";
-
+  document.getElementById("volumeValue").textContent=Math.round(value*100)+"%";
   if(masterGain) masterGain.gain.value=value;
 });
 

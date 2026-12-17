@@ -364,7 +364,7 @@ function getGitHubCollectionURL(path){
 /* ================================
    STATE
 ================================ */
-let tracks = [], currentTrack = 0, playing = false, repeatEnabled = true;
+let tracks = [], currentTrack = 0, playing = false, repeatMode = "one";   // "one" | "all" | "off"
 let audioCtx = null, masterGain = null, outputGain = null, noiseBuffer = null;
 let tickWorker = null, schedulerTimer = null, lookahead = .4;
 let nextStepTime = 0, stepIndex = 0;
@@ -442,19 +442,28 @@ function keepActiveTrackVisible(){
 /* ================================
    REPEAT
 ================================ */
+const ICON_REPEAT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>';
+const ICON_REPEAT_ONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/><path d="M10.5 10.5l1.5-1v6"/></svg>';
+const REPEAT_LABELS = {
+  one:{title:"Repeat one — click to turn repeat off",aria:"Repeat one",status:"REPEAT ONE · "},
+  all:{title:"Repeat all — click for repeat one",aria:"Repeat all",status:"REPEAT ALL · "},
+  off:{title:"Repeat off — click for repeat all",aria:"Repeat off",status:"PLAYING · "}
+};
+
 function updateRepeatButton(){
-  repeatBtn.classList.toggle("active",repeatEnabled);
-  repeatBtn.setAttribute("aria-pressed",String(repeatEnabled));
-  repeatBtn.title = repeatEnabled ? "Repeat is on — click to turn off" : "Repeat is off — click to turn on";
-  repeatBtn.setAttribute("aria-label",repeatEnabled?"Repeat is on":"Repeat is off");
+  const l = REPEAT_LABELS[repeatMode];
+  repeatBtn.classList.toggle("active",repeatMode !== "off");
+  repeatBtn.setAttribute("aria-pressed",String(repeatMode !== "off"));
+  repeatBtn.title = l.title;
+  repeatBtn.setAttribute("aria-label",l.aria);
+  repeatBtn.innerHTML = repeatMode === "one" ? ICON_REPEAT_ONE : ICON_REPEAT;
 }
 
 repeatBtn.addEventListener("click",()=>{
-  repeatEnabled = !repeatEnabled;
+  repeatMode = repeatMode === "one" ? "off" : repeatMode === "off" ? "all" : "one";
   updateRepeatButton();
-  statusEl.textContent = playing
-    ? (repeatEnabled ? "REPEAT ENABLED · " : "PLAYING · ") + currentTapeName.toUpperCase()
-    : (repeatEnabled ? "REPEAT ENABLED" : "REPEAT DISABLED");
+  const label = REPEAT_LABELS[repeatMode].status;
+  statusEl.textContent = playing ? label+currentTapeName.toUpperCase() : label.replace(" · ","").replace("PLAYING","REPEAT OFF");
 });
 updateRepeatButton();
 
@@ -969,7 +978,7 @@ function scheduler(){
 
   while(nextStepTime < audioCtx.currentTime+lookahead){
     if(stepIndex >= track.notes.length){
-      if(!repeatEnabled) break;
+      if(repeatMode !== "one") break;
       stepIndex = 0;                 // seamless loop: timing simply continues
     }
     scheduleStep(nextStepTime);
@@ -995,7 +1004,7 @@ function getCurrentElapsed(){
 
   if(playing && audioCtx){
     let e = audioCtx.currentTime-startTime;
-    if(repeatEnabled && playDuration>0 && e>=playDuration){
+    if(repeatMode === "one" && playDuration>0 && e>=playDuration){
       const loops = Math.floor(e/playDuration);   // wrap with the audio loop
       startTime += loops*playDuration;
       e -= loops*playDuration;
@@ -1023,21 +1032,21 @@ function setPlaybackPosition(position){
   updateProgressDisplay(elapsedBeforePause);
 }
 
-function startPlayback(){
+function startPlayback(keepTail=false){
   if(!tracks.length || playing) return;
   if(shuttleDirection) stopShuttle(false);
 
   ensureAudio();
   if(elapsedBeforePause >= playDuration) elapsedBeforePause = 0;
 
-  stopAllAudioSources();
+  if(keepTail !== true) stopAllAudioSources();
   beginScheduling(elapsedBeforePause);
 
   playing = true;
   setReelDirection(0);
   setPlayIcon(true);
   playBtn.title = "Pause";
-  statusEl.textContent = (repeatEnabled ? "REPEAT ENABLED · " : "PLAYING · ")+currentTapeName.toUpperCase();
+  statusEl.textContent = REPEAT_LABELS[repeatMode].status+currentTapeName.toUpperCase();
 
   startTicker();
   startViz();
@@ -1074,7 +1083,16 @@ function finishPlayback(){
   if(shuttleDirection) stopShuttle(false);
   cancelAnimationFrame(progressAnimation);
 
-  if(repeatEnabled){
+  if(repeatMode === "all" && tracks.length){
+    playing = false;
+    stopTicker();
+    currentTrack = (currentTrack+1)%tracks.length;
+    updateTrackInfo();
+    startPlayback(true);   // next tape starts; the old tape's last notes still ring out
+    return;
+  }
+
+  if(repeatMode === "one"){
     stopAllAudioSources();
     beginScheduling(0);
     startTicker();
@@ -1270,7 +1288,7 @@ function changeTrack(direction){
   stopPlayback();
   currentTrack = (currentTrack+direction+tracks.length)%tracks.length;
   updateTrackInfo();
-  statusEl.textContent = "TAPE SELECTED";
+  startPlayback();   // next / previous start the new tape right away
 }
 
 /* ================================

@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -32,7 +31,7 @@ button:active{transform:scale(.97)}
 button.primary{color:#06131b;background:var(--accent);border-color:var(--accent);font-weight:800}
 button.primary:hover{background:#8ceafa}
 button.small{font-size:12px;padding:7px 10px}
-button:disabled{opacity:.5;cursor:wait;transform:none}
+button:disabled{opacity:.35;cursor:not-allowed;transform:none}
 .app{width:min(1050px,100%);margin:auto}
 header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:24px}
 .brand{font-size:clamp(22px,4vw,34px);font-weight:950;letter-spacing:3px}
@@ -40,9 +39,16 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;ma
 .subtitle{color:var(--muted);font-size:12px;letter-spacing:2px;margin-top:4px}
 .status{color:#7be6ad;font-size:11px;letter-spacing:1px;display:flex;align-items:center;gap:8px}
 .status:before{content:"";width:7px;height:7px;border-radius:50%;background:#7be6ad;box-shadow:0 0 10px #7be6ad}
-.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(270px,.8fr);gap:20px}
+
+.layout{
+  display:grid;
+  grid-template-columns:minmax(0,1.2fr) minmax(270px,.8fr);
+  gap:20px;
+  align-items:stretch;
+}
 .panel{background:linear-gradient(145deg,var(--panel),#0d1322);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 20px 50px #0004}
 .panel-title{font-size:12px;font-weight:800;letter-spacing:2px;color:var(--muted);margin-bottom:18px}
+
 .walkman{background:linear-gradient(135deg,#d6d1c4,#aaa796);border-radius:22px;padding:18px;color:#262c35;box-shadow:inset 0 2px 3px #fff8,inset 0 -5px 12px #0002;max-width:560px;margin:auto;border:2px solid #77776e}
 .walkman-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
 .walkman-logo{font-weight:1000;font-size:18px;letter-spacing:3px}
@@ -61,6 +67,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;ma
 .reel:before{content:"";position:absolute;width:7px;height:7px;top:12px;left:50%;transform:translateX(-50%);border-radius:50%;background:#55544d;z-index:2;box-shadow:0 56px #55544d}
 @keyframes spin{to{transform:rotate(360deg)}}
 .playing .reel{animation:spin 1.8s linear infinite}
+
 .tape-window{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:100px;height:20px;background:#4a493f;border-radius:4px;z-index:3;opacity:.8}
 .controls{display:flex;justify-content:center;gap:8px;margin:18px 0;flex-wrap:wrap}
 .control-btn{width:46px;height:46px;display:grid;place-items:center;font-size:18px;padding:0}
@@ -87,23 +94,124 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;ma
 .progress-fill{height:100%;width:0%;background:var(--accent);border-radius:10px;transition:width .05s linear}
 .volume-row{display:flex;align-items:center;gap:12px;margin-top:16px;color:var(--muted);font-size:12px}
 input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
-.side-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+
+/* --------------------------------
+   FIXED-HEIGHT TAPE COLLECTION
+--------------------------------- */
+
+.collection-panel{
+  min-width:0;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+
+.side-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:12px;
+  flex-shrink:0;
+}
 .side-head .panel-title{margin:0}
-.track-list{display:flex;flex-direction:column;gap:9px}
-.track{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #26334d;border-radius:12px;background:#10182a;cursor:pointer;transition:.15s}
+
+.track-navigation{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:10px;
+  flex-shrink:0;
+  padding:7px 9px;
+  background:#0b1221;
+  border:1px solid #26334d;
+  border-radius:10px;
+}
+.track-navigation-label{
+  font-size:10px;
+  color:var(--muted);
+  letter-spacing:1px;
+  font-weight:800;
+}
+.track-navigation-controls{
+  display:flex;
+  gap:6px;
+}
+.track-nav-btn{
+  width:34px;
+  height:30px;
+  padding:0;
+  display:grid;
+  place-items:center;
+  font-size:14px;
+  line-height:1;
+  border-radius:7px;
+  background:#18243b;
+}
+.track-nav-btn:disabled{
+  opacity:.25;
+  cursor:not-allowed;
+  transform:none;
+}
+.track-nav-btn:not(:disabled):hover{
+  color:var(--accent);
+  border-color:var(--accent);
+}
+
+.track-list{
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  min-height:130px;
+  max-height:260px;
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding:2px 5px 2px 0;
+  scrollbar-width:thin;
+  scrollbar-color:#405578 #10182a;
+  overscroll-behavior:contain;
+  scroll-behavior:smooth;
+  flex-shrink:1;
+}
+.track-list::-webkit-scrollbar{width:6px}
+.track-list::-webkit-scrollbar-track{background:#10182a;border-radius:10px}
+.track-list::-webkit-scrollbar-thumb{background:#405578;border-radius:10px}
+.track-list::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+
+.track{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:12px;
+  border:1px solid #26334d;
+  border-radius:12px;
+  background:#10182a;
+  cursor:pointer;
+  transition:.15s;
+  flex-shrink:0;
+  min-width:0;
+}
 .track:hover{background:#18233b;border-color:#405578}
 .track.active{border-color:var(--accent);background:#18283a}
 .track-color{width:10px;height:38px;border-radius:6px;flex-shrink:0}
-.track-name{font-weight:800;font-size:13px}
-.track-desc{color:var(--muted);font-size:11px;margin-top:3px}
-.track-bpm{margin-left:auto;font-family:monospace;font-size:11px;color:var(--muted);text-align:right}
+.track-name{font-weight:800;font-size:13px;overflow-wrap:anywhere}
+.track-desc{color:var(--muted);font-size:11px;margin-top:3px;overflow-wrap:anywhere}
+.track-bpm{margin-left:auto;font-family:monospace;font-size:11px;color:var(--muted);text-align:right;flex-shrink:0}
 .track-duration{font-size:10px;color:#647594;margin-top:4px}
-.file-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.file-tools button{flex:1}
-.file-info{font-size:11px;color:var(--muted);line-height:1.6;margin-top:12px}
-.collection-count{font-size:11px;color:var(--accent);margin-top:12px}
-.collection-errors{font-size:11px;color:#ff9aad;line-height:1.6;margin-top:8px;overflow-wrap:anywhere}
-.empty-list{font-size:12px;color:var(--muted);padding:18px;text-align:center;border:1px dashed var(--line);border-radius:10px}
+
+.file-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;flex-shrink:0}
+.file-tools button{flex:1;min-width:0}
+.file-info{font-size:11px;color:var(--muted);line-height:1.6;margin-top:10px;flex-shrink:0}
+.collection-count{font-size:11px;color:var(--accent);margin-top:10px;flex-shrink:0}
+.collection-errors{
+  font-size:11px;color:#ff9aad;line-height:1.6;
+  margin-top:8px;overflow-wrap:anywhere;
+  max-height:48px;overflow-y:auto;flex-shrink:0;
+}
+.empty-list{font-size:12px;color:var(--muted);padding:18px;text-align:center;border:1px dashed var(--line);border-radius:10px;flex-shrink:0}
+
 .creator-credit{
   width:100%;margin:35px auto 0;padding:20px 10px 0;
   border-top:1px solid rgba(255,255,255,.08);
@@ -129,6 +237,7 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
 .example-box{margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#080d19}
 .example-box pre{margin:0;border-radius:0;max-height:420px}
 .copy-status{font-size:11px;color:#7be6ad;min-height:18px;margin-top:8px}
+
 .jam-overlay{
   position:fixed;inset:0;z-index:1000;
   display:none;align-items:center;justify-content:center;
@@ -156,11 +265,14 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
   100%{transform:translateX(0);opacity:1}
 }
 @keyframes jamWobble{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+
 @media(max-width:760px){
   .layout{grid-template-columns:1fr}
   header{align-items:flex-start;flex-direction:column}
   .panel{padding:15px}
   .cassette{height:210px}
+  .collection-panel{overflow:visible}
+  .track-list{max-height:300px}
 }
 @media(max-width:420px){
   .controls{gap:6px}
@@ -168,7 +280,7 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
   .control-btn.play{width:56px}
 }
 @media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation:none!important;transition:none!important}
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
 </style>
 </head>
@@ -244,9 +356,19 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
   </div>
 </section>
 
-<section class="panel">
+<section class="panel collection-panel" id="collectionPanel">
   <div class="side-head">
     <div class="panel-title">TAPE COLLECTION</div>
+  </div>
+
+  <div class="track-navigation">
+    <span class="track-navigation-label" id="trackNavigationLabel">TRACKS · 0</span>
+    <div class="track-navigation-controls">
+      <button class="track-nav-btn" id="trackUpBtn"
+        title="Scroll up through tracks" aria-label="Scroll up through tracks" disabled>▲</button>
+      <button class="track-nav-btn" id="trackDownBtn"
+        title="Scroll down through tracks" aria-label="Scroll down through tracks" disabled>▼</button>
+    </div>
   </div>
 
   <div class="track-list" id="trackList">
@@ -485,6 +607,65 @@ const reloadBtn = document.getElementById("reloadBtn");
 const repeatBtn = document.getElementById("repeatBtn");
 const rewindBtn = document.getElementById("rewindBtn");
 const fastForwardBtn = document.getElementById("fastForwardBtn");
+const trackUpBtn = document.getElementById("trackUpBtn");
+const trackDownBtn = document.getElementById("trackDownBtn");
+const trackNavigationLabel = document.getElementById("trackNavigationLabel");
+
+/* --------------------------------
+   TRACK LIST NAVIGATION
+--------------------------------- */
+
+function updateTrackNavigation(){
+  const maxScroll = trackList.scrollHeight-trackList.clientHeight;
+  const canScroll = maxScroll > 2;
+
+  trackUpBtn.disabled = !canScroll || trackList.scrollTop <= 2;
+  trackDownBtn.disabled = !canScroll || trackList.scrollTop >= maxScroll-2;
+
+  trackNavigationLabel.textContent =
+    `TRACKS · ${tracks.length}`;
+}
+
+function scrollTrackList(direction){
+  const firstTrack = trackList.querySelector(".track");
+  if(!firstTrack) return;
+
+  const styles = getComputedStyle(trackList);
+  const gap = parseFloat(styles.rowGap) || 0;
+  const distance = firstTrack.getBoundingClientRect().height + gap;
+
+  trackList.scrollBy({
+    top:direction*distance,
+    behavior:"smooth"
+  });
+}
+
+trackUpBtn.addEventListener("click",()=>{
+  scrollTrackList(-1);
+});
+
+trackDownBtn.addEventListener("click",()=>{
+  scrollTrackList(1);
+});
+
+trackList.addEventListener("scroll",updateTrackNavigation);
+window.addEventListener("resize",updateTrackNavigation);
+
+function keepActiveTrackVisible(){
+  const activeItem = trackList.querySelector(".track.active");
+  if(!activeItem) return;
+
+  const listRect = trackList.getBoundingClientRect();
+  const itemRect = activeItem.getBoundingClientRect();
+
+  if(itemRect.top < listRect.top){
+    trackList.scrollTop -= listRect.top-itemRect.top;
+  }else if(itemRect.bottom > listRect.bottom){
+    trackList.scrollTop += itemRect.bottom-listRect.bottom;
+  }
+
+  updateTrackNavigation();
+}
 
 /* --------------------------------
    REPEAT BUTTON
@@ -721,11 +902,6 @@ function validateTape(text,filename="cassette.txt"){
         errors.push(`INVALID ${key.toUpperCase()} — USE ONLY 0 OR 1`);
       }
     }else{
-      /*
-        MIDI REST SUPPORT:
-        0 = silence
-        1–127 = valid MIDI pitch
-      */
       if(numbers.some(n=>n<0 || n>127)){
         errors.push(
           `INVALID ${key.toUpperCase()} — USE 0 FOR SILENCE OR MIDI VALUES 1 TO 127`
@@ -871,6 +1047,7 @@ async function loadCollection(){
   document.getElementById("collectionErrors").textContent = "";
   document.getElementById("collectionCount").textContent = "COLLECTION · LOADING";
   trackList.innerHTML = '<div class="empty-list">Searching GitHub for cassette files...</div>';
+  updateTrackNavigation();
 
   try{
     let allTapeFiles = [];
@@ -984,6 +1161,7 @@ async function loadCollection(){
   }finally{
     reloadBtn.disabled = false;
     reloadBtn.textContent = "↻ Reload collection";
+    updateTrackNavigation();
   }
 }
 
@@ -1021,6 +1199,7 @@ function renderTracks(){
 
   if(!tracks.length){
     trackList.innerHTML = `<div class="empty-list">No tapes available.</div>`;
+    updateTrackNavigation();
     return;
   }
 
@@ -1051,6 +1230,8 @@ function renderTracks(){
 
     trackList.appendChild(item);
   });
+
+  updateTrackNavigation();
 }
 
 function updateTrackInfo(){
@@ -1082,6 +1263,7 @@ function updateTrackInfo(){
   playBtn.disabled = false;
 
   renderTracks();
+  keepActiveTrackVisible();
 }
 
 /* --------------------------------
@@ -1188,7 +1370,6 @@ function scheduleStep(time){
 
   const note = t.notes[stepIndex];
 
-  /* A MIDI value of 0 is a rest: no oscillator is created. */
   if(note>0){
     tone(midiToFreq(note),time,Math.min(stepDuration*.82,remainingDuration),t.wave,.13);
   }
@@ -1205,7 +1386,6 @@ function scheduleStep(time){
   if(t.chords.length && stepIndex%4===0){
     const root = t.chords[Math.floor(stepIndex/4)%t.chords.length];
 
-    /* A zero chord root is a rest, not a chord built from MIDI 0. */
     if(root>0){
       [root,root+4,root+7].forEach((chordNote,i)=>{
         tone(midiToFreq(chordNote),time+i*.008,
@@ -1222,7 +1402,6 @@ function scheduleStep(time){
   if(snare) drumNoise(time,Math.min(.12,remainingDuration),.16,900);
   if(hat) drumNoise(time,Math.min(.035,remainingDuration),.055,6500);
 
-  /* Always advance, even when every instrument is silent. */
   stepIndex++;
 }
 
@@ -1267,7 +1446,6 @@ function playShuttleStep(index){
   if(t.chords.length && index%4===0){
     const root = t.chords[Math.floor(index/4)%t.chords.length];
 
-    /* A zero chord root is silent during shuttle playback too. */
     if(root>0){
       [root,root+4,root+7].forEach((chordNote,i)=>{
         tone(midiToFreq(chordNote),now+i*.008,stepDuration*.8,"triangle",.04);
@@ -1489,7 +1667,7 @@ function updateShuttle(){
   const track = tracks[currentTrack];
   if(!track) return;
 
-  const stepDuration = 60/t.bpm/2;
+  const stepDuration = 60/track.bpm/2;
   const currentStep = Math.min(
     track.notes.length-1,
     Math.floor(shuttlePosition/stepDuration)
@@ -1870,6 +2048,7 @@ document.getElementById("copyTapeBtn").addEventListener("click",async()=>{
 
 durationEl.textContent="00:00";
 elapsedEl.textContent="00:00";
+updateTrackNavigation();
 
 loadCollection();
 </script>

@@ -123,6 +123,48 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
 @media(max-width:760px){.layout{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}.panel{padding:15px}.cassette{height:210px}.collection-panel{overflow:visible}.track-list{max-height:300px}}
 @media(max-width:420px){.controls{gap:6px}.control-btn{width:42px;height:44px}.control-btn.play{width:56px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* ---------- visual polish ---------- */
+button{box-shadow:0 2px 0 #0005,inset 0 1px 0 #ffffff10}
+button:focus-visible,input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.control-btn svg{width:20px;height:20px;fill:currentColor;pointer-events:none}
+.control-btn.play svg{width:26px;height:26px}
+.control-btn.play{box-shadow:0 0 18px color-mix(in srgb,var(--accent) 35%,transparent),0 2px 0 #0005}
+.control-btn.repeat svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.track-nav-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.brand span{text-shadow:0 0 18px color-mix(in srgb,var(--accent) 55%,transparent)}
+.panel{position:relative;box-shadow:0 20px 50px #0004,0 0 44px color-mix(in srgb,var(--accent) 7%,transparent)}
+.panel:before{content:"";position:absolute;left:24px;right:24px;top:0;height:2px;background:linear-gradient(90deg,#0000,var(--accent),#0000);opacity:.65;pointer-events:none}
+.walkman{transition:box-shadow .5s}
+body.is-playing .walkman{box-shadow:inset 0 2px 3px #fff8,inset 0 -5px 12px #0002,0 0 38px color-mix(in srgb,var(--accent) 28%,transparent)}
+.display{position:relative;text-shadow:0 0 8px #83f3c466}
+.display:after{content:"";position:absolute;inset:0;border-radius:9px;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#0003 2px 3px)}
+.viz{display:block;width:100%;height:46px;background:#141a20;border-radius:9px;box-shadow:inset 0 0 12px #000;margin-bottom:15px}
+.cassette:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 14px 14px,#6d6450 0 3px,#0000 4px),radial-gradient(circle at calc(100% - 14px) 14px,#6d6450 0 3px,#0000 4px),radial-gradient(circle at 14px calc(100% - 14px),#6d6450 0 3px,#0000 4px),radial-gradient(circle at calc(100% - 14px) calc(100% - 14px),#6d6450 0 3px,#0000 4px),linear-gradient(115deg,#fff4 0,#fff0 38%)}
+.tape-window{background:linear-gradient(180deg,#5a594e,#3b3a32);box-shadow:inset 0 1px 2px #0008,0 1px 0 #fff5}
+.reel .wind{position:absolute;left:50%;top:50%;width:var(--d,80px);height:var(--d,80px);transform:translate(-50%,-50%);border-radius:50%;background:repeating-radial-gradient(circle,#4a3b2f 0 2px,#3a2e25 2px 4px);box-shadow:0 0 0 1px #2a211a}
+.reel:nth-child(1) .wind{--d:var(--wl,80px)}
+.reel:nth-child(2) .wind{--d:var(--wr,44px)}
+.progress-wrap span{font-variant-numeric:tabular-nums}
+.progress{position:relative;overflow:visible}
+.progress:before{content:"";position:absolute;inset:-9px 0}
+.progress-fill{position:relative;box-shadow:0 0 10px color-mix(in srgb,var(--accent) 55%,transparent)}
+.progress-fill:after{content:"";position:absolute;right:-6px;top:50%;width:12px;height:12px;border-radius:50%;background:#fff;transform:translateY(-50%);box-shadow:0 0 10px var(--accent)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:6px;background:linear-gradient(90deg,var(--accent) var(--v,45%),#27334d var(--v,45%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);border:2px solid #0b1221;box-shadow:0 0 8px var(--accent)}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid #0b1221;box-shadow:0 0 8px var(--accent)}
+.track:hover{transform:translateX(2px)}
+.track.active{box-shadow:inset 3px 0 0 var(--accent),0 0 18px color-mix(in srgb,var(--accent) 12%,transparent)}
+.eq{display:none;align-items:flex-end;gap:2px;height:16px;margin-left:auto;flex-shrink:0}
+.eq+.track-bpm{margin-left:0}
+.track.active .eq{display:flex}
+.eq i{width:3px;height:35%;background:var(--accent);border-radius:1px}
+.eq i:nth-child(2){height:70%}.eq i:nth-child(3){height:50%}.eq i:nth-child(4){height:85%}
+@keyframes eqBar{0%,100%{height:20%}50%{height:100%}}
+body.is-playing .track.active .eq i{animation:eqBar .8s ease-in-out infinite}
+body.is-playing .track.active .eq i:nth-child(2){animation-duration:.55s;animation-delay:-.2s}
+body.is-playing .track.active .eq i:nth-child(3){animation-duration:.95s;animation-delay:-.5s}
+body.is-playing .track.active .eq i:nth-child(4){animation-duration:.65s;animation-delay:-.1s}
 </style>
 </head>
 
@@ -154,27 +196,28 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
       </div>
       <div class="display-bpm" id="nowBpm">--- BPM</div>
     </div>
+    <canvas class="viz" id="spectrum" aria-hidden="true"></canvas>
     <div class="cassette">
       <div class="cassette-label" id="cassetteLabel">
         NO CASSETTE
         <div class="cassette-sub" id="cassetteSub">SIDE A · SYNTH TAPE</div>
       </div>
       <div class="reels">
-        <div class="reel"></div>
-        <div class="reel"></div>
+        <div class="reel"><i class="wind"></i></div>
+        <div class="reel"><i class="wind"></i></div>
         <div class="tape-window"></div>
       </div>
     </div>
   </div>
 
   <div class="controls">
-    <button class="control-btn" id="prevBtn" title="Previous tape" aria-label="Previous tape">⏮</button>
-    <button class="control-btn seek" id="rewindBtn" title="Hold to rewind at 3× speed" aria-label="Hold to rewind at 3 times speed">⏪</button>
-    <button class="control-btn" id="stopBtn" title="Stop" aria-label="Stop">■</button>
-    <button class="control-btn play primary" id="playBtn" title="Play" aria-label="Play" disabled>▶</button>
-    <button class="control-btn seek" id="fastForwardBtn" title="Hold to fast forward at 3× speed" aria-label="Hold to fast forward at 3 times speed">⏩</button>
-    <button class="control-btn" id="nextBtn" title="Next tape" aria-label="Next tape">⏭</button>
-    <button class="control-btn repeat active" id="repeatBtn" title="Repeat is on — click to turn off" aria-label="Repeat is on" aria-pressed="true">🔁</button>
+    <button class="control-btn" id="prevBtn" title="Previous tape" aria-label="Previous tape"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg></button>
+    <button class="control-btn seek" id="rewindBtn" title="Hold to rewind at 3× speed" aria-label="Hold to rewind at 3 times speed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6v12L2.5 12zM21.5 6v12L13 12z"/></svg></button>
+    <button class="control-btn" id="stopBtn" title="Stop" aria-label="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button>
+    <button class="control-btn play primary" id="playBtn" title="Play" aria-label="Play" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+    <button class="control-btn seek" id="fastForwardBtn" title="Hold to fast forward at 3× speed" aria-label="Hold to fast forward at 3 times speed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6v12l8.5-6zM2.5 6v12L11 12z"/></svg></button>
+    <button class="control-btn" id="nextBtn" title="Next tape" aria-label="Next tape"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg></button>
+    <button class="control-btn repeat active" id="repeatBtn" title="Repeat is on — click to turn off" aria-label="Repeat is on" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
   </div>
 
   <div class="progress-wrap">
@@ -198,8 +241,8 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
   <div class="track-navigation">
     <span class="track-navigation-label" id="trackNavigationLabel">TRACKS · 0</span>
     <div class="track-navigation-controls">
-      <button class="track-nav-btn" id="trackUpBtn" title="Scroll up through tracks" aria-label="Scroll up through tracks" disabled>▲</button>
-      <button class="track-nav-btn" id="trackDownBtn" title="Scroll down through tracks" aria-label="Scroll down through tracks" disabled>▼</button>
+      <button class="track-nav-btn" id="trackUpBtn" title="Scroll up through tracks" aria-label="Scroll up through tracks" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button class="track-nav-btn" id="trackDownBtn" title="Scroll down through tracks" aria-label="Scroll down through tracks" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     </div>
   </div>
 
@@ -339,10 +382,25 @@ const trackUpBtn = $("trackUpBtn"), trackDownBtn = $("trackDownBtn"), trackNavig
 
 const getStepDuration = t => 60/t.bpm/2;
 
+/* play / pause icons */
+const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+const setPlayIcon = isPlaying => {playBtn.innerHTML = isPlaying ? ICON_PAUSE : ICON_PLAY;};
+
+/* progress bar + tape spools (supply spool shrinks, take-up spool grows) */
+function setFill(pct){
+  progressFill.style.width = pct+"%";
+  const p = Math.max(0,Math.min(1,pct/100)), rmin = 22, rmax = 40;
+  const d = f => (2*Math.sqrt(rmin*rmin+f*(rmax*rmax-rmin*rmin))).toFixed(1)+"px";
+  walkman.style.setProperty("--wl",d(1-p));
+  walkman.style.setProperty("--wr",d(p));
+}
+
 /* ================================
    REELS
 ================================ */
 function setReelDirection(direction){
+  document.body.classList.toggle("is-playing",playing);
   walkman.classList.remove("rewinding","fast-forwarding");
   if(direction < 0) walkman.classList.add("rewinding");
   else if(direction > 0) walkman.classList.add("fast-forwarding");
@@ -690,7 +748,7 @@ function updateEmptyPlayer(){
   document.documentElement.style.setProperty("--accent","#56d6e8");
   currentTapeName = ""; playDuration = 0; elapsedBeforePause = 0;
   durationEl.textContent = "00:00"; elapsedEl.textContent = "00:00";
-  progressFill.style.width = "0%";
+  setFill(0);
   playBtn.disabled = true;
   setReelDirection(0);
 }
@@ -735,7 +793,7 @@ function renderTracks(){
         <div class="track-name">${escapeHTML(track.title)}</div>
         <div class="track-desc">${escapeHTML(track.style)} · ${escapeHTML(track.artist)}</div>
       </div>
-      <div class="track-bpm">${track.bpm} BPM<div class="track-duration">${formatTime(getTrackDuration(track))}</div></div>`;
+      <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="track-bpm">${track.bpm} BPM<div class="track-duration">${formatTime(getTrackDuration(track))}</div></div>`;
 
     item.addEventListener("click",()=>selectTrack(i));
     item.addEventListener("keydown",e=>{
@@ -762,7 +820,7 @@ function updateTrackInfo(){
   elapsedBeforePause = 0;
   stepIndex = 0;
   updateDurationDisplay();
-  progressFill.style.width = "0%";
+  setFill(0);
   playBtn.disabled = false;
 
   renderTracks();
@@ -784,6 +842,10 @@ function ensureAudio(){
     outputGain = audioCtx.createGain();
     outputGain.gain.value = Number($("volume").value);
     masterGain.connect(limiter); limiter.connect(outputGain); outputGain.connect(audioCtx.destination);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 128; analyser.smoothingTimeConstant = .6;
+    limiter.connect(analyser);
+    vizData = new Uint8Array(analyser.frequencyBinCount);
 
     /* one shared noise buffer for every snare and hat */
     noiseBuffer = audioCtx.createBuffer(1,audioCtx.sampleRate,audioCtx.sampleRate);
@@ -973,11 +1035,12 @@ function startPlayback(){
 
   playing = true;
   setReelDirection(0);
-  playBtn.textContent = "❚❚";
+  setPlayIcon(true);
   playBtn.title = "Pause";
   statusEl.textContent = (repeatEnabled ? "REPEAT ENABLED · " : "PLAYING · ")+currentTapeName.toUpperCase();
 
   startTicker();
+  startViz();
   cancelAnimationFrame(progressAnimation);
   updateProgress();
 }
@@ -997,7 +1060,7 @@ function pausePlayback(){
 
   elapsedBeforePause = Math.max(0,Math.min(playDuration,elapsed));
   setReelDirection(0);
-  playBtn.textContent = "▶";
+  setPlayIcon(false);
   playBtn.title = "Play";
   statusEl.textContent = "PAUSED";
   updateProgressDisplay(elapsedBeforePause);
@@ -1029,9 +1092,9 @@ function finishPlayback(){
   elapsedBeforePause = playDuration;
   stepIndex = tracks[currentTrack].notes.length;
 
-  playBtn.textContent = "▶";
+  setPlayIcon(false);
   playBtn.title = "Play";
-  progressFill.style.width = "100%";
+  setFill(100);
   elapsedEl.textContent = formatTime(playDuration);
   statusEl.textContent = "TRACK FINISHED";
 }
@@ -1051,9 +1114,9 @@ function stopPlayback(){
   stepIndex = 0;
   setReelDirection(0);
 
-  playBtn.textContent = "▶";
+  setPlayIcon(false);
   playBtn.title = "Play";
-  progressFill.style.width = "0%";
+  setFill(0);
   elapsedEl.textContent = "00:00";
 
   if(tracks.length) statusEl.textContent = "STOPPED";
@@ -1117,6 +1180,7 @@ function startShuttle(direction){
   rewindBtn.classList.toggle("shuttling",direction<0);
   fastForwardBtn.classList.toggle("shuttling",direction>0);
   setReelDirection(direction);
+  startViz();
 
   statusEl.textContent = direction<0 ? "REWINDING · 3× SPEED" : "FAST FORWARD · 3× SPEED";
 
@@ -1177,7 +1241,7 @@ bindShuttleButton(fastForwardBtn,1);
 function updateProgressDisplay(elapsed){
   if(!playDuration) return;
   const safe = Math.max(0,Math.min(elapsed,playDuration));
-  progressFill.style.width = (safe/playDuration*100)+"%";
+  setFill(safe/playDuration*100);
   elapsedEl.textContent = formatTime(safe);
 }
 
@@ -1334,6 +1398,7 @@ $("volume").addEventListener("input",e=>{
   const v = Number(e.target.value);
   $("volumeValue").textContent = Math.round(v*100)+"%";
   if(outputGain) outputGain.gain.value = v;
+  e.target.style.setProperty("--v",(v*100)+"%");
 });
 
 $("copyTapeBtn").addEventListener("click",async()=>{
@@ -1353,10 +1418,68 @@ $("copyTapeBtn").addEventListener("click",async()=>{
 });
 
 /* ================================
+   SPECTRUM VISUALIZER
+================================ */
+const vizCanvas = $("spectrum"), vizCtx = vizCanvas.getContext("2d");
+const VIZ_BARS = 32, vizLevels = new Array(VIZ_BARS).fill(0);
+let analyser = null, vizData = null, vizRunning = false;
+
+function sizeViz(){
+  const r = vizCanvas.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  vizCanvas.width = Math.max(1,Math.round(r.width*d));
+  vizCanvas.height = Math.max(1,Math.round(r.height*d));
+}
+
+function renderViz(){
+  const w = vizCanvas.width, h = vizCanvas.height, d = window.devicePixelRatio || 1;
+  const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#56d6e8";
+  vizCtx.clearRect(0,0,w,h);
+  if(analyser && vizData) analyser.getByteFrequencyData(vizData);
+
+  const slot = w/VIZ_BARS, bw = Math.max(2,slot-3*d), seg = Math.max(4*d,h/10), pad = 4*d;
+  let peak = 0;
+
+  for(let i=0;i<VIZ_BARS;i++){
+    const bin = vizData ? Math.min(vizData.length-1,Math.floor(Math.pow(i/VIZ_BARS,1.5)*40)) : 0;
+    const target = vizData ? vizData[bin]/255 : 0;
+    vizLevels[i] = Math.max(target,vizLevels[i]*.86);   // fast attack, slow decay
+    peak = Math.max(peak,vizLevels[i]);
+
+    const usable = h-pad*2, count = Math.max(1,Math.round(vizLevels[i]*usable/seg));
+    const x = i*slot+(slot-bw)/2;
+
+    for(let s=0;s<count;s++){
+      vizCtx.globalAlpha = (vizLevels[i] > .02 ? .4+.6*(s/Math.max(1,count-1)) : .16);
+      vizCtx.fillStyle = accent;
+      vizCtx.fillRect(x,h-pad-(s+1)*seg+d,bw,seg-2*d);
+    }
+  }
+  vizCtx.globalAlpha = 1;
+  return peak;
+}
+
+function vizLoop(){
+  const peak = renderViz();
+  if(playing || shuttleDirection || peak > .01) requestAnimationFrame(vizLoop);
+  else vizRunning = false;
+}
+
+function startViz(){
+  if(vizRunning) return;
+  vizRunning = true;
+  requestAnimationFrame(vizLoop);
+}
+
+window.addEventListener("resize",()=>{sizeViz(); renderViz();});
+
+/* ================================
    INIT
 ================================ */
 durationEl.textContent = "00:00";
 elapsedEl.textContent = "00:00";
+sizeViz(); renderViz();
+setFill(0);
+$("volume").style.setProperty("--v","45%");
 updateTrackNavigation();
 loadCollection();
 </script>

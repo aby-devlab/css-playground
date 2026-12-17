@@ -317,32 +317,36 @@ wave = square</pre>
 
   <h3>3. Musical patterns — [MELODY]</h3>
   <pre>[MELODY]
-notes = 72,76,79,84,79,76,74,79
-bass = 36,36,43,43
-chords = 48,55,60,55
+notes = 72,76,0,0,79,84,79,76
+bass = 36,0,43,43
+chords = 48,55,0,55
 kick = 1,0,0,0,1,0,0,0
 snare = 0,0,1,0,0,0,1,0
 hat = 1,1,1,1,1,1,1,1</pre>
 
   <p>
     Each line contains a sequence of values separated by commas.
-    The player plays each pattern once, then stops automatically at the end
-    when Repeat is disabled. When Repeat is enabled, the cassette starts again.
+    For notes, bass and chords, <b>0 represents silence</b>.
+    A silent value still occupies one sequencer step and advances the timeline.
+    MIDI notes use values from 1 to 127.
+    Drum patterns use 1 to trigger a sound and 0 for silence.
     The total track length is determined by the number of melody steps and the BPM.
+    The player plays the pattern once, then stops automatically at the end
+    when Repeat is disabled. When Repeat is enabled, the cassette starts again.
   </p>
 
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:15px">
     <div class="doc-card">
       <b style="color:#ffca58">notes</b>
-      <p>The main melody. Numbers represent MIDI pitch values. Its length determines the cassette duration.</p>
+      <p>The main melody. Numbers represent MIDI pitch values. Use 0 for a silent step. Its length determines the cassette duration.</p>
     </div>
     <div class="doc-card">
       <b style="color:#56d6e8">bass</b>
-      <p>Low notes supporting the melody.</p>
+      <p>Low notes supporting the melody. Use 0 for a silent step.</p>
     </div>
     <div class="doc-card">
       <b style="color:#a98aff">chords</b>
-      <p>Chord root notes. The player builds a three-note chord from each value.</p>
+      <p>Chord root notes. The player builds a three-note chord from each value. Use 0 to skip a chord.</p>
     </div>
     <div class="doc-card">
       <b style="color:#ff6484">kick / snare / hat</b>
@@ -716,8 +720,17 @@ function validateTape(text,filename="cassette.txt"){
       if(numbers.some(n=>n!==0 && n!==1)){
         errors.push(`INVALID ${key.toUpperCase()} — USE ONLY 0 OR 1`);
       }
-    }else if(numbers.some(n=>n<1 || n>127)){
-      errors.push(`INVALID ${key.toUpperCase()} — MIDI VALUES MUST BE 1 TO 127`);
+    }else{
+      /*
+        MIDI REST SUPPORT:
+        0 = silence
+        1–127 = valid MIDI pitch
+      */
+      if(numbers.some(n=>n<0 || n>127)){
+        errors.push(
+          `INVALID ${key.toUpperCase()} — USE 0 FOR SILENCE OR MIDI VALUES 1 TO 127`
+        );
+      }
     }
   });
 
@@ -1175,6 +1188,7 @@ function scheduleStep(time){
 
   const note = t.notes[stepIndex];
 
+  /* A MIDI value of 0 is a rest: no oscillator is created. */
   if(note>0){
     tone(midiToFreq(note),time,Math.min(stepDuration*.82,remainingDuration),t.wave,.13);
   }
@@ -1191,11 +1205,13 @@ function scheduleStep(time){
   if(t.chords.length && stepIndex%4===0){
     const root = t.chords[Math.floor(stepIndex/4)%t.chords.length];
 
-    /* FIXED: Correct arrow-function syntax */
-    [root,root+4,root+7].forEach((chordNote,i)=>{
-      tone(midiToFreq(chordNote),time+i*.008,
-        Math.min(stepDuration*3,remainingDuration),"triangle",.045);
-    });
+    /* A zero chord root is a rest, not a chord built from MIDI 0. */
+    if(root>0){
+      [root,root+4,root+7].forEach((chordNote,i)=>{
+        tone(midiToFreq(chordNote),time+i*.008,
+          Math.min(stepDuration*3,remainingDuration),"triangle",.045);
+      });
+    }
   }
 
   const kick = t.kick.length ? t.kick[stepIndex%t.kick.length] : (stepIndex%8===0?1:0);
@@ -1206,6 +1222,7 @@ function scheduleStep(time){
   if(snare) drumNoise(time,Math.min(.12,remainingDuration),.16,900);
   if(hat) drumNoise(time,Math.min(.035,remainingDuration),.055,6500);
 
+  /* Always advance, even when every instrument is silent. */
   stepIndex++;
 }
 
@@ -1241,6 +1258,7 @@ function playShuttleStep(index){
 
   if(t.bass.length && index%2===0){
     const bassNote = t.bass[Math.floor(index/2)%t.bass.length];
+
     if(bassNote>0){
       tone(midiToFreq(bassNote),now,stepDuration*.7,"triangle",.19);
     }
@@ -1249,10 +1267,12 @@ function playShuttleStep(index){
   if(t.chords.length && index%4===0){
     const root = t.chords[Math.floor(index/4)%t.chords.length];
 
-    /* FIXED: Correct arrow-function syntax */
-    [root,root+4,root+7].forEach((chordNote,i)=>{
-      tone(midiToFreq(chordNote),now+i*.008,stepDuration*.8,"triangle",.04);
-    });
+    /* A zero chord root is silent during shuttle playback too. */
+    if(root>0){
+      [root,root+4,root+7].forEach((chordNote,i)=>{
+        tone(midiToFreq(chordNote),now+i*.008,stepDuration*.8,"triangle",.04);
+      });
+    }
   }
 
   const kick = t.kick.length ? t.kick[index%t.kick.length] : (index%8===0?1:0);
@@ -1469,7 +1489,7 @@ function updateShuttle(){
   const track = tracks[currentTrack];
   if(!track) return;
 
-  const stepDuration = 60/track.bpm/2;
+  const stepDuration = 60/t.bpm/2;
   const currentStep = Math.min(
     track.notes.length-1,
     Math.floor(shuttlePosition/stepDuration)

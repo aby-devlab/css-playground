@@ -86,15 +86,11 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
 .collection-count{font-size:11px;color:var(--accent);margin-top:12px}
 .collection-errors{font-size:11px;color:#ff9aad;line-height:1.6;margin-top:8px;overflow-wrap:anywhere}
 .empty-list{font-size:12px;color:var(--muted);padding:18px;text-align:center;border:1px dashed var(--line);border-radius:10px}
-.footer{
-  width:100%;margin:35px auto 0;padding:25px 0;
-  display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;
-  color:#68738b;font-size:.75rem;
-}
 .creator-credit{
-  width:100%;margin-top:10px;padding-top:16px;
+  width:100%;margin:35px auto 0;padding:20px 10px 0;
   border-top:1px solid rgba(255,255,255,.08);
   color:#9eacc7;text-align:center;letter-spacing:.2px;line-height:1.7;
+  font-size:11px;
 }
 .creator-credit strong{color:#00dcff;text-shadow:0 0 12px rgba(0,220,255,.35)}
 .creator-credit span{display:inline-block;margin-top:4px;font-size:11px;color:#68738b}
@@ -152,9 +148,6 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
   header{align-items:flex-start;flex-direction:column}
   .panel{padding:15px}
   .cassette{height:210px}
-}
-@media(max-width:700px){
-  .footer{flex-direction:column}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -241,9 +234,7 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
     <button id="reloadBtn">↻ Reload collection</button>
   </div>
 
-  <div class="collection-count" id="collectionCount">
-    COLLECTION · LOADING
-  </div>
+  <div class="collection-count" id="collectionCount">COLLECTION · LOADING</div>
   <div class="collection-errors" id="collectionErrors"></div>
 
   <div class="file-info">
@@ -351,7 +342,7 @@ hat = 1,1,1,1,1,1,1,1</pre>
   <h3>5. Add tapes to the GitHub collection</h3>
   <ol>
     <li>Create a new .txt cassette file.</li>
-    <li>Upload it into <b>sound-lab/retro-sinic/tape-collection</b> in your GitHub repository.</li>
+    <li>Upload it directly into <b>sound-lab/retro-sinic/tape-collection</b> in your GitHub repository.</li>
     <li>Commit your changes.</li>
     <li>Reload RetroSONIC. The new cassette will be discovered automatically.</li>
   </ol>
@@ -370,7 +361,8 @@ hat = 1,1,1,1,1,1,1,1</pre>
             └── starry-night.txt</pre>
     <p>
       RetroSONIC uses the GitHub Contents API to discover .txt files in this
-      folder. You do not need to create or maintain a collection.json file.
+      folder. No collection.json file is necessary. The repository must be public
+      for this version to access its contents without authentication.
     </p>
   </div>
 
@@ -416,7 +408,6 @@ hat = 1,1,1,1,1,1,1,1</pre>
 
 </div>
 
-<!-- CASSETTE JAM ERROR -->
 <div class="jam-overlay" id="jamOverlay" role="dialog" aria-modal="true" aria-labelledby="jamTitle">
   <div class="jam-box">
     <div class="jam-icon">📼</div>
@@ -436,23 +427,27 @@ hat = 1,1,1,1,1,1,1,1</pre>
 --------------------------------- */
 
 /*
-  IMPORTANT:
-  Replace these two values with your actual GitHub details.
+  Replace the two placeholders with your actual GitHub details.
 
   Example:
-  const GITHUB_OWNER = "myusername";
+  const GITHUB_OWNER = "aby-devlab";
   const GITHUB_REPO = "my-project";
 
-  The folder path below is the path INSIDE the repository.
+  The folder path is relative to the repository root.
 */
 
 const GITHUB_OWNER = "YOUR_GITHUB_USERNAME";
 const GITHUB_REPO = "YOUR_REPOSITORY_NAME";
-
 const COLLECTION_PATH = "sound-lab/retro-sinic/tape-collection";
 
-const GITHUB_API_URL =
-  `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${COLLECTION_PATH}`;
+function getGitHubCollectionURL(){
+  const encodedPath = COLLECTION_PATH
+    .split("/")
+    .map(part => encodeURIComponent(part))
+    .join("/");
+
+  return `https://api.github.com/repos/${encodeURIComponent(GITHUB_OWNER)}/${encodeURIComponent(GITHUB_REPO)}/contents/${encodedPath}`;
+}
 
 let tracks = [];
 let currentTrack = 0;
@@ -718,7 +713,7 @@ function parseTape(text,filename="cassette.txt"){
 
 /* --------------------------------
    LOAD GITHUB TAPE COLLECTION
-   No JSON manifest required.
+   Automatically discovers .txt files.
 --------------------------------- */
 
 async function loadCollection(){
@@ -731,7 +726,6 @@ async function loadCollection(){
   document.getElementById("collectionErrors").textContent = "";
   document.getElementById("collectionCount").textContent = "COLLECTION · LOADING";
 
-  // Check that the repository configuration has been completed.
   if(
     !GITHUB_OWNER ||
     !GITHUB_REPO ||
@@ -745,7 +739,7 @@ async function loadCollection(){
   }
 
   try{
-    const response = await fetch(GITHUB_API_URL,{
+    const response = await fetch(getGitHubCollectionURL(),{
       cache:"no-store",
       headers:{
         "Accept":"application/vnd.github+json"
@@ -755,7 +749,7 @@ async function loadCollection(){
     if(!response.ok){
       if(response.status === 404){
         throw new Error(
-          "GITHUB FOLDER NOT FOUND. Check the repository name and COLLECTION_PATH."
+          "GITHUB FOLDER NOT FOUND. Check the repository name, visibility and COLLECTION_PATH."
         );
       }
 
@@ -774,7 +768,6 @@ async function loadCollection(){
       throw new Error("GITHUB API DID NOT RETURN A FOLDER FILE LIST.");
     }
 
-    // Only take actual .txt files, not folders or other file types.
     const tapeFiles = files.filter(file=>
       file.type === "file" &&
       typeof file.name === "string" &&
@@ -793,7 +786,6 @@ async function loadCollection(){
     const loadedTapes = [];
     const errors = [];
 
-    // Fetch each cassette independently.
     const results = await Promise.all(
       tapeFiles.map(async file=>{
         try{
@@ -843,9 +835,11 @@ async function loadCollection(){
       throw new Error("NO VALID CASSETTES COULD BE LOADED.");
     }
 
-    // Sort by filename for a consistent collection order.
     loadedTapes.sort((a,b)=>
-      a.filename.localeCompare(b.filename,undefined,{numeric:true,sensitivity:"base"})
+      a.filename.localeCompare(b.filename,undefined,{
+        numeric:true,
+        sensitivity:"base"
+      })
     );
 
     tracks = loadedTapes;

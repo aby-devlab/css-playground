@@ -1,0 +1,17 @@
+[TAPE]
+title = Pixel Dream
+style = 8-Bit Arcade
+artist = Arcade Memories
+color = #ffca58
+
+[MUSIC]
+bpm = 122
+wave = square
+
+[MELODY]
+notes = 72,76,79,84,79,76,74,79,83,86,83,79,72,76,79,88
+bass = 36,36,43,43,38,38,45,45
+chords = 48,55,60,55,50,57,62,57
+kick = 1,0,0,0,1,0,0,0
+snare = 0,0,1,0,0,0,1,0
+hat = 1,1,1,1,1,1,1,1

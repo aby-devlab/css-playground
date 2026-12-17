@@ -62,9 +62,26 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;ma
 @keyframes spin{to{transform:rotate(360deg)}}
 .playing .reel{animation:spin 1.8s linear infinite}
 .tape-window{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:100px;height:20px;background:#4a493f;border-radius:4px;z-index:3;opacity:.8}
-.controls{display:flex;justify-content:center;gap:10px;margin:18px 0;flex-wrap:wrap}
-.control-btn{width:48px;height:46px;display:grid;place-items:center;font-size:18px}
-.control-btn.play{width:66px;font-size:21px}
+.controls{display:flex;justify-content:center;gap:8px;margin:18px 0;flex-wrap:wrap}
+.control-btn{width:46px;height:46px;display:grid;place-items:center;font-size:18px;padding:0}
+.control-btn.play{width:64px;font-size:21px}
+.control-btn.seek{font-size:16px;touch-action:none;user-select:none;-webkit-user-select:none}
+.control-btn.seek.shuttling{
+  color:var(--accent);border-color:var(--accent);
+  background:#183447;box-shadow:0 0 14px #56d6e855;
+  transform:translateY(1px);
+}
+.control-btn.repeat{
+  width:auto;min-width:48px;padding:0 12px;font-size:17px;
+  color:#9eacc7;background:#111a2d;border-color:#34415d;
+}
+.control-btn.repeat.active{
+  color:#06131b;background:var(--accent);
+  border-color:var(--accent);
+  box-shadow:inset 0 2px 5px #0003,0 0 12px color-mix(in srgb,var(--accent) 35%,transparent);
+  transform:translateY(1px);
+}
+.control-btn.repeat.active:hover{background:#8ceafa;border-color:#8ceafa}
 .progress-wrap{display:flex;align-items:center;gap:10px;font-family:monospace;font-size:11px;color:var(--muted)}
 .progress{flex:1;height:6px;background:#27334d;border-radius:10px;overflow:hidden;cursor:pointer}
 .progress-fill{height:100%;width:0%;background:var(--accent);border-radius:10px;transition:width .05s linear}
@@ -106,17 +123,12 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
 .doc-card{background:#10182a;padding:12px;border-radius:10px}
 .doc-card b{font-size:12px}
 .doc-card p{font-size:11px}
-.doc-note{margin-top:20px;padding:14px;background:#10182a;border:1px solid var(--line);border-radius:10px}
-.doc-note b{color:var(--accent);font-size:12px}
-.doc-note p{margin-bottom:0}
 .example-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:24px}
 .example-heading h3{margin:0}
 .example-meta{font-size:11px;color:var(--muted);margin-top:7px}
 .example-box{margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#080d19}
 .example-box pre{margin:0;border-radius:0;max-height:420px}
 .copy-status{font-size:11px;color:#7be6ad;min-height:18px;margin-top:8px}
-
-/* CASSETTE JAM */
 .jam-overlay{
   position:fixed;inset:0;z-index:1000;
   display:none;align-items:center;justify-content:center;
@@ -149,6 +161,11 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
   header{align-items:flex-start;flex-direction:column}
   .panel{padding:15px}
   .cassette{height:210px}
+}
+@media(max-width:420px){
+  .controls{gap:6px}
+  .control-btn{width:42px;height:44px}
+  .control-btn.play{width:56px}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -200,10 +217,16 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
   </div>
 
   <div class="controls">
-    <button class="control-btn" id="prevBtn" title="Previous tape">⏮</button>
-    <button class="control-btn" id="stopBtn" title="Stop">■</button>
-    <button class="control-btn play primary" id="playBtn" title="Play" disabled>▶</button>
-    <button class="control-btn" id="nextBtn" title="Next tape">⏭</button>
+    <button class="control-btn" id="prevBtn" title="Previous tape" aria-label="Previous tape">⏮</button>
+    <button class="control-btn seek" id="rewindBtn" title="Hold to rewind at 3× speed" aria-label="Hold to rewind at 3 times speed">⏪</button>
+    <button class="control-btn" id="stopBtn" title="Stop" aria-label="Stop">■</button>
+    <button class="control-btn play primary" id="playBtn" title="Play" aria-label="Play" disabled>▶</button>
+    <button class="control-btn seek" id="fastForwardBtn" title="Hold to fast forward at 3× speed" aria-label="Hold to fast forward at 3 times speed">⏩</button>
+    <button class="control-btn" id="nextBtn" title="Next tape" aria-label="Next tape">⏭</button>
+    <button class="control-btn repeat active" id="repeatBtn"
+      title="Repeat is on — click to turn off"
+      aria-label="Repeat is on"
+      aria-pressed="true">🔁</button>
   </div>
 
   <div class="progress-wrap">
@@ -303,7 +326,8 @@ hat = 1,1,1,1,1,1,1,1</pre>
 
   <p>
     Each line contains a sequence of values separated by commas.
-    The player loops through these values repeatedly to create continuous music.
+    The player plays each pattern once, then stops automatically at the end
+    when Repeat is disabled. When Repeat is enabled, the cassette starts again.
     The total track length is determined by the number of melody steps and the BPM.
   </p>
 
@@ -341,38 +365,9 @@ hat = 1,1,1,1,1,1,1,1</pre>
     </table>
   </div>
 
-  <h3>5. Add tapes to the GitHub collection</h3>
-  <ol>
-    <li>Create a new .txt cassette file.</li>
-    <li>Upload it into <b>sound-lab/retro-sonic/</b> or <b>sound-lab/retro-sonic/tape-collection/</b>.</li>
-    <li>Commit your changes.</li>
-    <li>Reload RetroSONIC. The new cassette will be discovered automatically.</li>
-  </ol>
-
-  <div class="doc-note">
-    <b>COLLECTION STRUCTURE</b>
-    <pre>css-playground/
-└── sound-lab/
-    └── retro-sonic/
-        ├── index.html
-        ├── tape-collection/
-        │   ├── pixel-dream.txt
-        │   ├── neon-highway.txt
-        │   ├── dungeon-quest.txt
-        │   ├── boss-battle.txt
-        │   └── starry-night.txt
-        └── (or place .txt files directly here)</pre>
-    <p>
-      RetroSONIC uses the GitHub Contents API to discover .txt files.
-      It checks the player folder and the optional tape-collection subfolder.
-      No collection.json file is necessary. The repository must be public
-      for this version to access its contents without authentication.
-    </p>
-  </div>
-
   <div class="example-heading">
     <div>
-      <h3>6. Complete cassette example</h3>
+      <h3>5. Complete cassette example</h3>
       <div class="example-meta">my-first-tape.txt · Ready to use</div>
     </div>
     <button class="small primary" id="copyTapeBtn">Copy tape</button>
@@ -450,6 +445,8 @@ function getGitHubCollectionURL(path){
 let tracks = [];
 let currentTrack = 0;
 let playing = false;
+let repeatEnabled = true;
+
 let audioCtx = null;
 let masterGain = null;
 let schedulerTimer = null;
@@ -461,6 +458,16 @@ let playDuration = 0;
 let currentTapeName = "";
 let progressAnimation = 0;
 
+/* Hold-to-shuttle state */
+let shuttleTimer = null;
+let shuttleDirection = 0;
+let shuttlePosition = 0;
+let shuttleLastClock = 0;
+let shuttleLastAudibleStep = null;
+const SHUTTLE_SPEED = 3;
+
+const activeSources = new Set();
+
 const trackList = document.getElementById("trackList");
 const playBtn = document.getElementById("playBtn");
 const walkman = document.getElementById("walkman");
@@ -471,15 +478,47 @@ const durationEl = document.getElementById("duration");
 const progressBar = document.getElementById("progressBar");
 const fileInput = document.getElementById("tapeInput");
 const reloadBtn = document.getElementById("reloadBtn");
+const repeatBtn = document.getElementById("repeatBtn");
+const rewindBtn = document.getElementById("rewindBtn");
+const fastForwardBtn = document.getElementById("fastForwardBtn");
+
+/* --------------------------------
+   REPEAT BUTTON
+--------------------------------- */
+
+function updateRepeatButton(){
+  repeatBtn.classList.toggle("active",repeatEnabled);
+  repeatBtn.setAttribute("aria-pressed",String(repeatEnabled));
+
+  repeatBtn.title = repeatEnabled
+    ? "Repeat is on — click to turn off"
+    : "Repeat is off — click to turn on";
+
+  repeatBtn.setAttribute(
+    "aria-label",
+    repeatEnabled ? "Repeat is on" : "Repeat is off"
+  );
+}
+
+repeatBtn.addEventListener("click",()=>{
+  repeatEnabled = !repeatEnabled;
+  updateRepeatButton();
+
+  if(playing){
+    statusEl.textContent = repeatEnabled
+      ? "REPEAT ENABLED · " + currentTapeName.toUpperCase()
+      : "PLAYING · " + currentTapeName.toUpperCase();
+  }else{
+    statusEl.textContent = repeatEnabled
+      ? "REPEAT ENABLED"
+      : "REPEAT DISABLED";
+  }
+});
+
+updateRepeatButton();
 
 /* --------------------------------
    DYNAMIC TRACK DURATION
-
-   Each melody value represents one
-   eighth-note step.
-
-   Duration = number of melody steps
-              × (60 / BPM / 2)
 --------------------------------- */
 
 function getTrackDuration(track){
@@ -498,6 +537,30 @@ function updateDurationDisplay(){
 
   durationEl.textContent = formatTime(playDuration);
   elapsedEl.textContent = formatTime(elapsedBeforePause);
+}
+
+/* --------------------------------
+   AUDIO SOURCE CLEANUP
+--------------------------------- */
+
+function registerSource(source){
+  activeSources.add(source);
+
+  source.addEventListener("ended",()=>{
+    activeSources.delete(source);
+  });
+}
+
+function stopAllAudioSources(){
+  activeSources.forEach(source=>{
+    try{
+      source.stop();
+    }catch(error){
+      // Source may already have stopped.
+    }
+  });
+
+  activeSources.clear();
 }
 
 /* --------------------------------
@@ -752,9 +815,7 @@ async function getFolderFiles(path){
   });
 
   if(!response.ok){
-    if(response.status === 404){
-      return [];
-    }
+    if(response.status === 404) return [];
 
     if(response.status === 403){
       throw new Error(
@@ -818,21 +879,16 @@ async function loadCollection(){
 
     allTapeFiles.forEach(file=>{
       const key = file.path || file.name;
-      if(!uniqueFiles.has(key)){
-        uniqueFiles.set(key,file);
-      }
+      if(!uniqueFiles.has(key)) uniqueFiles.set(key,file);
     });
 
     const tapeFiles = Array.from(uniqueFiles.values());
 
     if(!tapeFiles.length){
-      if(folderErrors.length){
-        throw new Error(folderErrors.join(" | "));
-      }
+      if(folderErrors.length) throw new Error(folderErrors.join(" | "));
 
       throw new Error(
-        "NO .TXT FILES FOUND. Checked: " + checkedFolders.join(" and ") +
-        ". Add your cassette files to one of these folders."
+        "NO .TXT FILES FOUND. Checked: " + checkedFolders.join(" and ")
       );
     }
 
@@ -842,42 +898,25 @@ async function loadCollection(){
     const results = await Promise.all(
       tapeFiles.map(async file=>{
         try{
-          const tapeResponse = await fetch(file.download_url,{
-            cache:"no-store"
-          });
+          const tapeResponse = await fetch(file.download_url,{cache:"no-store"});
 
-          if(!tapeResponse.ok){
-            throw new Error(`HTTP ${tapeResponse.status}`);
-          }
+          if(!tapeResponse.ok) throw new Error(`HTTP ${tapeResponse.status}`);
 
           const content = await tapeResponse.text();
           const validation = validateTape(content,file.name);
 
-          if(!validation.valid){
-            throw new Error(validation.errors[0]);
-          }
+          if(!validation.valid) throw new Error(validation.errors[0]);
 
-          return {
-            success:true,
-            tape:parseTape(content,file.name)
-          };
-
+          return {success:true,tape:parseTape(content,file.name)};
         }catch(error){
-          return {
-            success:false,
-            filename:file.name,
-            error:error.message
-          };
+          return {success:false,filename:file.name,error:error.message};
         }
       })
     );
 
     results.forEach(result=>{
-      if(result.success){
-        loadedTapes.push(result.tape);
-      }else{
-        errors.push(`${result.filename}: ${result.error}`);
-      }
+      if(result.success) loadedTapes.push(result.tape);
+      else errors.push(`${result.filename}: ${result.error}`);
     });
 
     if(!loadedTapes.length){
@@ -889,8 +928,7 @@ async function loadCollection(){
 
     loadedTapes.sort((a,b)=>
       a.filename.localeCompare(b.filename,undefined,{
-        numeric:true,
-        sensitivity:"base"
+        numeric:true,sensitivity:"base"
       })
     );
 
@@ -924,9 +962,7 @@ async function loadCollection(){
     document.getElementById("collectionCount").textContent =
       "COLLECTION · CONNECTION ERROR";
 
-    document.getElementById("collectionErrors").textContent =
-      error.message;
-
+    document.getElementById("collectionErrors").textContent = error.message;
     statusEl.textContent = "COLLECTION UNAVAILABLE";
 
     trackList.innerHTML =
@@ -963,11 +999,7 @@ function updateEmptyPlayer(){
 
 function escapeHTML(str){
   return String(str).replace(/[&<>"']/g,char=>({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   }[char]));
 }
 
@@ -981,7 +1013,6 @@ function renderTracks(){
 
   tracks.forEach((track,i)=>{
     const item = document.createElement("div");
-
     item.className = "track" + (i===currentTrack?" active":"");
 
     item.innerHTML = `
@@ -1026,11 +1057,9 @@ function updateTrackInfo(){
   document.getElementById("cassetteLabel").childNodes[0].textContent =
     t.title.toUpperCase();
 
-  document.getElementById("cassetteSub").textContent =
-    "SIDE A · SYNTH TAPE";
+  document.getElementById("cassetteSub").textContent = "SIDE A · SYNTH TAPE";
 
   currentTapeName = t.title;
-
   elapsedBeforePause = 0;
   stepIndex = 0;
 
@@ -1055,13 +1084,11 @@ function ensureAudio(){
     masterGain.connect(audioCtx.destination);
   }
 
-  if(audioCtx.state === "suspended"){
-    audioCtx.resume();
-  }
+  if(audioCtx.state === "suspended") audioCtx.resume();
 }
 
 function tone(freq,time,duration,wave,volume){
-  if(!audioCtx || freq<=0) return;
+  if(!audioCtx || freq<=0 || duration<=0) return;
 
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
@@ -1075,6 +1102,8 @@ function tone(freq,time,duration,wave,volume){
 
   osc.connect(gain);
   gain.connect(masterGain);
+
+  registerSource(osc);
 
   osc.start(time);
   osc.stop(time+duration+.03);
@@ -1098,18 +1127,20 @@ function drumKick(time){
   osc.connect(gain);
   gain.connect(masterGain);
 
+  registerSource(osc);
+
   osc.start(time);
   osc.stop(time+.17);
 }
 
 function drumNoise(time,duration,volume,highpass){
-  const bufferSize = Math.floor(audioCtx.sampleRate*duration);
+  if(duration<=0) return;
+
+  const bufferSize = Math.max(1,Math.floor(audioCtx.sampleRate*duration));
   const buffer = audioCtx.createBuffer(1,bufferSize,audioCtx.sampleRate);
   const data = buffer.getChannelData(0);
 
-  for(let i=0;i<bufferSize;i++){
-    data[i] = Math.random()*2-1;
-  }
+  for(let i=0;i<bufferSize;i++) data[i] = Math.random()*2-1;
 
   const source = audioCtx.createBufferSource();
   source.buffer = buffer;
@@ -1126,6 +1157,8 @@ function drumNoise(time,duration,volume,highpass){
   filter.connect(gain);
   gain.connect(masterGain);
 
+  registerSource(source);
+
   source.start(time);
   source.stop(time+duration);
 }
@@ -1135,24 +1168,33 @@ function scheduleStep(time){
   if(!t) return;
 
   const stepDuration = 60/t.bpm/2;
-
   if(stepIndex >= t.notes.length) return;
 
+  const remainingDuration = Math.max(0,playDuration-stepIndex*stepDuration);
+  if(remainingDuration <= 0) return;
+
   const note = t.notes[stepIndex];
+
   if(note>0){
-    tone(midiToFreq(note),time,stepDuration*.82,t.wave,.13);
+    tone(midiToFreq(note),time,Math.min(stepDuration*.82,remainingDuration),t.wave,.13);
   }
 
   if(t.bass.length && stepIndex%2===0){
-    const note = t.bass[Math.floor(stepIndex/2)%t.bass.length];
-    if(note>0) tone(midiToFreq(note),time,stepDuration*1.7,"triangle",.22);
+    const bassNote = t.bass[Math.floor(stepIndex/2)%t.bass.length];
+
+    if(bassNote>0){
+      tone(midiToFreq(bassNote),time,
+        Math.min(stepDuration*1.7,remainingDuration),"triangle",.22);
+    }
   }
 
   if(t.chords.length && stepIndex%4===0){
     const root = t.chords[Math.floor(stepIndex/4)%t.chords.length];
 
-    [root,root+4,root+7].forEach((note,i)=>{
-      tone(midiToFreq(note),time+i*.008,stepDuration*3,"triangle",.045);
+    /* FIXED: Correct arrow-function syntax */
+    [root,root+4,root+7].forEach((chordNote,i)=>{
+      tone(midiToFreq(chordNote),time+i*.008,
+        Math.min(stepDuration*3,remainingDuration),"triangle",.045);
     });
   }
 
@@ -1161,14 +1203,14 @@ function scheduleStep(time){
   const hat = t.hat.length ? t.hat[stepIndex%t.hat.length] : 1;
 
   if(kick) drumKick(time);
-  if(snare) drumNoise(time,.12,.16,900);
-  if(hat) drumNoise(time,.035,.055,6500);
+  if(snare) drumNoise(time,Math.min(.12,remainingDuration),.16,900);
+  if(hat) drumNoise(time,Math.min(.035,remainingDuration),.055,6500);
 
   stepIndex++;
 }
 
 function scheduler(){
-  if(!tracks.length || !playing) return;
+  if(!tracks.length || !playing || shuttleDirection) return;
 
   const track = tracks[currentTrack];
 
@@ -1182,17 +1224,86 @@ function scheduler(){
 }
 
 /* --------------------------------
+   SHUTTLE SOUND
+--------------------------------- */
+
+function playShuttleStep(index){
+  const t = tracks[currentTrack];
+  if(!t || index<0 || index>=t.notes.length) return;
+
+  const now = audioCtx.currentTime+.01;
+  const stepDuration = 60/t.bpm/2;
+  const note = t.notes[index];
+
+  if(note>0){
+    tone(midiToFreq(note),now,stepDuration*.55,t.wave,.13);
+  }
+
+  if(t.bass.length && index%2===0){
+    const bassNote = t.bass[Math.floor(index/2)%t.bass.length];
+    if(bassNote>0){
+      tone(midiToFreq(bassNote),now,stepDuration*.7,"triangle",.19);
+    }
+  }
+
+  if(t.chords.length && index%4===0){
+    const root = t.chords[Math.floor(index/4)%t.chords.length];
+
+    /* FIXED: Correct arrow-function syntax */
+    [root,root+4,root+7].forEach((chordNote,i)=>{
+      tone(midiToFreq(chordNote),now+i*.008,stepDuration*.8,"triangle",.04);
+    });
+  }
+
+  const kick = t.kick.length ? t.kick[index%t.kick.length] : (index%8===0?1:0);
+  const snare = t.snare.length ? t.snare[index%t.snare.length] : (index%8===4?1:0);
+  const hat = t.hat.length ? t.hat[index%t.hat.length] : 1;
+
+  if(kick) drumKick(now);
+  if(snare) drumNoise(now,.09,.13,900);
+  if(hat) drumNoise(now,.03,.045,6500);
+}
+
+/* --------------------------------
    PLAYBACK CONTROLS
 --------------------------------- */
+
+function getCurrentElapsed(){
+  if(shuttleDirection) return shuttlePosition;
+
+  if(playing && audioCtx){
+    return Math.max(0,Math.min(
+      playDuration,
+      elapsedBeforePause + audioCtx.currentTime-startTime
+    ));
+  }
+
+  return elapsedBeforePause;
+}
+
+function setPlaybackPosition(position){
+  const track = tracks[currentTrack];
+  if(!track) return;
+
+  elapsedBeforePause = Math.max(0,Math.min(playDuration,position));
+
+  const stepDuration = 60/track.bpm/2;
+  stepIndex = Math.min(
+    track.notes.length,
+    Math.floor(elapsedBeforePause/stepDuration)
+  );
+
+  updateProgressDisplay(elapsedBeforePause);
+}
 
 function startPlayback(){
   if(!tracks.length || playing) return;
 
+  if(shuttleDirection) stopShuttle(false);
+
   ensureAudio();
 
-  if(audioCtx.state === "suspended"){
-    audioCtx.resume();
-  }
+  if(audioCtx.state === "suspended") audioCtx.resume();
 
   const track = tracks[currentTrack];
 
@@ -1203,22 +1314,28 @@ function startPlayback(){
     elapsedEl.textContent = "00:00";
   }
 
-  // Reconstruct the correct musical step when resuming.
   const stepDuration = 60/track.bpm/2;
+
   stepIndex = Math.min(
     track.notes.length,
     Math.floor(elapsedBeforePause/stepDuration)
   );
 
+  stopAllAudioSources();
+
   playing = true;
   walkman.classList.add("playing");
   playBtn.textContent = "❚❚";
+  playBtn.title = "Pause";
 
-  statusEl.textContent = "PLAYING · " + currentTapeName.toUpperCase();
+  statusEl.textContent = repeatEnabled
+    ? "REPEAT ENABLED · " + currentTapeName.toUpperCase()
+    : "PLAYING · " + currentTapeName.toUpperCase();
 
   startTime = audioCtx.currentTime-elapsedBeforePause;
   nextStepTime = audioCtx.currentTime+.05;
 
+  clearInterval(schedulerTimer);
   schedulerTimer = setInterval(scheduler,25);
 
   updateProgress();
@@ -1227,40 +1344,74 @@ function startPlayback(){
 function pausePlayback(){
   if(!playing) return;
 
+  if(shuttleDirection){
+    stopShuttle(false);
+  }
+
+  const elapsed = getCurrentElapsed();
+
+  if(elapsed >= playDuration){
+    finishPlayback();
+    return;
+  }
+
   playing = false;
 
   clearInterval(schedulerTimer);
   schedulerTimer = null;
 
-  elapsedBeforePause = Math.min(
-    playDuration,
-    elapsedBeforePause + audioCtx.currentTime-startTime
-  );
+  elapsedBeforePause = Math.max(0,Math.min(playDuration,elapsed));
+
+  stopAllAudioSources();
 
   walkman.classList.remove("playing");
   playBtn.textContent = "▶";
+  playBtn.title = "Play";
   statusEl.textContent = "PAUSED";
 
   cancelAnimationFrame(progressAnimation);
-
   updateProgressDisplay(elapsedBeforePause);
 }
+
+/* --------------------------------
+   FINISH / REPEAT
+--------------------------------- */
 
 function finishPlayback(){
   if(!playing) return;
 
+  if(shuttleDirection) stopShuttle(false);
+
+  if(repeatEnabled){
+    stopAllAudioSources();
+
+    elapsedBeforePause = 0;
+    stepIndex = 0;
+
+    startTime = audioCtx.currentTime;
+    nextStepTime = audioCtx.currentTime+.05;
+
+    updateProgressDisplay(0);
+    statusEl.textContent = "REPEATING · " + currentTapeName.toUpperCase();
+
+    progressAnimation = requestAnimationFrame(updateProgress);
+    return;
+  }
+
   playing = false;
 
   clearInterval(schedulerTimer);
   schedulerTimer = null;
 
   cancelAnimationFrame(progressAnimation);
+  stopAllAudioSources();
 
   elapsedBeforePause = playDuration;
   stepIndex = tracks[currentTrack].notes.length;
 
   walkman.classList.remove("playing");
   playBtn.textContent = "▶";
+  playBtn.title = "Play";
 
   progressFill.style.width = "100%";
   elapsedEl.textContent = formatTime(playDuration);
@@ -1269,6 +1420,8 @@ function finishPlayback(){
 }
 
 function stopPlayback(){
+  if(shuttleDirection) stopShuttle(false);
+
   if(playing){
     clearInterval(schedulerTimer);
     schedulerTimer = null;
@@ -1276,19 +1429,19 @@ function stopPlayback(){
   }
 
   cancelAnimationFrame(progressAnimation);
+  stopAllAudioSources();
 
   elapsedBeforePause = 0;
   stepIndex = 0;
 
   walkman.classList.remove("playing");
   playBtn.textContent = "▶";
+  playBtn.title = "Play";
 
   progressFill.style.width = "0%";
   elapsedEl.textContent = "00:00";
 
-  if(tracks.length){
-    statusEl.textContent = "STOPPED";
-  }
+  if(tracks.length) statusEl.textContent = "STOPPED";
 }
 
 function togglePlayback(){
@@ -1296,10 +1449,171 @@ function togglePlayback(){
 }
 
 /* --------------------------------
-   PROGRESS BAR
+   HOLD-TO-SHUTTLE
+--------------------------------- */
 
-   Progress now uses the actual
-   duration of the selected tape.
+function updateShuttle(){
+  if(!shuttleDirection || !playing || !audioCtx) return;
+
+  const now = performance.now();
+  const delta = Math.max(0,(now-shuttleLastClock)/1000);
+  shuttleLastClock = now;
+
+  const previousPosition = shuttlePosition;
+
+  shuttlePosition += delta*SHUTTLE_SPEED*shuttleDirection;
+  shuttlePosition = Math.max(0,Math.min(playDuration,shuttlePosition));
+
+  setPlaybackPosition(shuttlePosition);
+
+  const track = tracks[currentTrack];
+  if(!track) return;
+
+  const stepDuration = 60/track.bpm/2;
+  const currentStep = Math.min(
+    track.notes.length-1,
+    Math.floor(shuttlePosition/stepDuration)
+  );
+
+  if(currentStep !== shuttleLastAudibleStep){
+    stopAllAudioSources();
+
+    if(currentStep>=0 && currentStep<track.notes.length){
+      playShuttleStep(currentStep);
+    }
+
+    shuttleLastAudibleStep = currentStep;
+  }
+
+  if(shuttleDirection < 0 && shuttlePosition <= 0){
+    stopShuttle(true);
+    statusEl.textContent = "REWOUND TO START";
+    return;
+  }
+
+  if(shuttleDirection > 0 && shuttlePosition >= playDuration){
+    stopShuttle(false);
+    finishPlayback();
+    return;
+  }
+
+  if(previousPosition === shuttlePosition) return;
+}
+
+function startShuttle(direction){
+  if(!tracks.length || !playDuration) return;
+
+  if(shuttleDirection === direction) return;
+
+  if(shuttleDirection) stopShuttle(true);
+
+  if(!playing){
+    startPlayback();
+  }
+
+  if(!playing) return;
+
+  ensureAudio();
+
+  clearInterval(schedulerTimer);
+  schedulerTimer = null;
+  cancelAnimationFrame(progressAnimation);
+
+  stopAllAudioSources();
+
+  shuttleDirection = direction;
+  shuttlePosition = getCurrentElapsed();
+  shuttleLastClock = performance.now();
+  shuttleLastAudibleStep = null;
+
+  rewindBtn.classList.toggle("shuttling",direction<0);
+  fastForwardBtn.classList.toggle("shuttling",direction>0);
+
+  statusEl.textContent = direction<0
+    ? "REWINDING · 3× SPEED"
+    : "FAST FORWARD · 3× SPEED";
+
+  updateShuttle();
+  shuttleTimer = setInterval(updateShuttle,25);
+}
+
+function stopShuttle(resumePlayback=true){
+  if(!shuttleDirection) return;
+
+  if(shuttleTimer){
+    clearInterval(shuttleTimer);
+    shuttleTimer = null;
+  }
+
+  const finalPosition = shuttlePosition;
+  shuttleDirection = 0;
+
+  rewindBtn.classList.remove("shuttling");
+  fastForwardBtn.classList.remove("shuttling");
+
+  stopAllAudioSources();
+
+  setPlaybackPosition(finalPosition);
+
+  if(resumePlayback && playing){
+    const track = tracks[currentTrack];
+
+    if(track){
+      const stepDuration = 60/track.bpm/2;
+
+      stepIndex = Math.min(
+        track.notes.length,
+        Math.floor(elapsedBeforePause/stepDuration)
+      );
+
+      startTime = audioCtx.currentTime-elapsedBeforePause;
+      nextStepTime = audioCtx.currentTime+.05;
+
+      clearInterval(schedulerTimer);
+      schedulerTimer = setInterval(scheduler,25);
+
+      statusEl.textContent = "PLAYING · " + currentTapeName.toUpperCase();
+      updateProgress();
+    }
+  }
+}
+
+function bindShuttleButton(button,direction){
+  button.addEventListener("pointerdown",event=>{
+    if(event.button !== undefined && event.button !== 0) return;
+
+    event.preventDefault();
+
+    try{
+      button.setPointerCapture(event.pointerId);
+    }catch(error){}
+
+    startShuttle(direction);
+  });
+
+  const release = event=>{
+    if(shuttleDirection === direction){
+      stopShuttle(true);
+    }
+
+    try{
+      if(event && button.hasPointerCapture(event.pointerId)){
+        button.releasePointerCapture(event.pointerId);
+      }
+    }catch(error){}
+  };
+
+  button.addEventListener("pointerup",release);
+  button.addEventListener("pointercancel",release);
+  button.addEventListener("lostpointercapture",release);
+  button.addEventListener("contextmenu",event=>event.preventDefault());
+}
+
+bindShuttleButton(rewindBtn,-1);
+bindShuttleButton(fastForwardBtn,1);
+
+/* --------------------------------
+   PROGRESS BAR
 --------------------------------- */
 
 function updateProgressDisplay(elapsed){
@@ -1313,9 +1627,9 @@ function updateProgressDisplay(elapsed){
 }
 
 function updateProgress(){
-  if(!playing) return;
+  if(!playing || shuttleDirection) return;
 
-  const elapsed = elapsedBeforePause + audioCtx.currentTime-startTime;
+  const elapsed = getCurrentElapsed();
 
   if(elapsed >= playDuration){
     finishPlayback();
@@ -1323,15 +1637,14 @@ function updateProgress(){
   }
 
   updateProgressDisplay(elapsed);
-
   progressAnimation = requestAnimationFrame(updateProgress);
 }
 
 function formatTime(seconds){
-  if(!Number.isFinite(seconds) || seconds < 0) seconds = 0;
+  if(!Number.isFinite(seconds) || seconds<0) seconds=0;
 
-  const m = Math.floor(seconds/60);
-  const s = Math.floor(seconds%60);
+  const m=Math.floor(seconds/60);
+  const s=Math.floor(seconds%60);
 
   return String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
 }
@@ -1341,46 +1654,85 @@ function changeTrack(direction){
 
   stopPlayback();
 
-  currentTrack = (currentTrack+direction+tracks.length)%tracks.length;
+  currentTrack=(currentTrack+direction+tracks.length)%tracks.length;
 
   updateTrackInfo();
-  statusEl.textContent = "TAPE SELECTED";
+  statusEl.textContent="TAPE SELECTED";
 }
 
 /* --------------------------------
-   SEEKING
+   MANUAL SEEK
+--------------------------------- */
+
+function seekTo(seconds){
+  if(!tracks.length || !playDuration) return;
+
+  if(shuttleDirection) stopShuttle(false);
+
+  const wasPlaying=playing;
+  const currentElapsed=getCurrentElapsed();
+  const newElapsed=Math.max(0,Math.min(playDuration,currentElapsed+seconds));
+
+  stopAllAudioSources();
+  setPlaybackPosition(newElapsed);
+
+  if(newElapsed>=playDuration){
+    if(wasPlaying){
+      finishPlayback();
+    }else{
+      elapsedBeforePause=playDuration;
+      stepIndex=tracks[currentTrack].notes.length;
+      statusEl.textContent="TRACK FINISHED";
+    }
+    return;
+  }
+
+  if(wasPlaying){
+    startTime=audioCtx.currentTime-elapsedBeforePause;
+    nextStepTime=audioCtx.currentTime+.05;
+  }else{
+    statusEl.textContent="PAUSED · "+formatTime(elapsedBeforePause);
+  }
+}
+
+/* --------------------------------
+   PROGRESS BAR CLICK SEEK
 --------------------------------- */
 
 progressBar.addEventListener("click",e=>{
   if(!tracks.length || !playDuration) return;
 
-  const rect = progressBar.getBoundingClientRect();
+  if(shuttleDirection) stopShuttle(false);
 
-  const pct = Math.max(
-    0,
-    Math.min(1,(e.clientX-rect.left)/rect.width)
-  );
+  const rect=progressBar.getBoundingClientRect();
 
-  elapsedBeforePause = pct*playDuration;
+  const pct=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
+  const targetTime=pct*playDuration;
+  const wasPlaying=playing;
 
-  const track = tracks[currentTrack];
-  const stepDuration = 60/track.bpm/2;
+  stopAllAudioSources();
+  setPlaybackPosition(targetTime);
 
-  stepIndex = Math.min(
-    track.notes.length,
-    Math.floor(elapsedBeforePause/stepDuration)
-  );
-
-  updateProgressDisplay(elapsedBeforePause);
-
-  if(playing){
-    if(elapsedBeforePause >= playDuration){
+  if(targetTime>=playDuration){
+    if(wasPlaying){
       finishPlayback();
-      return;
+    }else{
+      playing=false;
+      elapsedBeforePause=playDuration;
+      stepIndex=tracks[currentTrack].notes.length;
+      walkman.classList.remove("playing");
+      playBtn.textContent="▶";
+      playBtn.title="Play";
+      statusEl.textContent="TRACK FINISHED";
     }
+    return;
+  }
 
-    startTime = audioCtx.currentTime-elapsedBeforePause;
-    nextStepTime = audioCtx.currentTime+.05;
+  if(wasPlaying){
+    startTime=audioCtx.currentTime-elapsedBeforePause;
+    nextStepTime=audioCtx.currentTime+.05;
+  }else{
+    statusEl.textContent="PAUSED · "+formatTime(elapsedBeforePause);
   }
 });
 
@@ -1389,58 +1741,58 @@ progressBar.addEventListener("click",e=>{
 --------------------------------- */
 
 function openFilePicker(){
-  fileInput.value = "";
+  fileInput.value="";
   fileInput.click();
 }
 
 document.getElementById("fileBtn").addEventListener("click",openFilePicker);
 
 fileInput.addEventListener("change",async event=>{
-  const file = event.target.files && event.target.files[0];
+  const file=event.target.files && event.target.files[0];
   if(!file) return;
 
   if(!file.name.toLowerCase().endsWith(".txt")){
     showCassetteJam("PLEASE SELECT A .TXT CASSETTE FILE");
-    event.target.value = "";
+    event.target.value="";
     return;
   }
 
-  statusEl.textContent = "READING CASSETTE...";
+  statusEl.textContent="READING CASSETTE...";
 
   try{
-    const content = await file.text();
-    const validation = validateTape(content,file.name);
+    const content=await file.text();
+    const validation=validateTape(content,file.name);
 
     if(!validation.valid){
       showCassetteJam(`${file.name} — ${validation.errors[0]}`);
-      event.target.value = "";
+      event.target.value="";
       return;
     }
 
-    const tape = parseTape(content,file.name);
+    const tape=parseTape(content,file.name);
 
     stopPlayback();
 
-    tracks = [tape];
-    currentTrack = 0;
+    tracks=[tape];
+    currentTrack=0;
 
     renderTracks();
     updateTrackInfo();
 
-    document.getElementById("collectionCount").textContent =
+    document.getElementById("collectionCount").textContent=
       "COLLECTION · 1 LOCAL TAPE";
 
-    document.getElementById("collectionErrors").textContent =
+    document.getElementById("collectionErrors").textContent=
       "Local cassette loaded. Use Reload collection to restore the GitHub library.";
 
-    statusEl.textContent = "LOCAL CASSETTE LOADED";
+    statusEl.textContent="LOCAL CASSETTE LOADED";
 
   }catch(error){
     console.error("Could not read cassette:",error);
     showCassetteJam(`${file.name} — FILE COULD NOT BE READ`);
   }
 
-  event.target.value = "";
+  event.target.value="";
 });
 
 /* --------------------------------
@@ -1462,31 +1814,31 @@ document.getElementById("nextBtn").addEventListener("click",()=>{
 reloadBtn.addEventListener("click",loadCollection);
 
 document.getElementById("volume").addEventListener("input",e=>{
-  const value = Number(e.target.value);
+  const value=Number(e.target.value);
 
-  document.getElementById("volumeValue").textContent =
+  document.getElementById("volumeValue").textContent=
     Math.round(value*100)+"%";
 
-  if(masterGain) masterGain.gain.value = value;
+  if(masterGain) masterGain.gain.value=value;
 });
 
 document.getElementById("copyTapeBtn").addEventListener("click",async()=>{
-  const tape = document.getElementById("fullTapeExample").textContent;
-  const message = document.getElementById("copyStatus");
+  const tape=document.getElementById("fullTapeExample").textContent;
+  const message=document.getElementById("copyStatus");
 
   try{
     await navigator.clipboard.writeText(tape);
-    message.textContent = "✓ Cassette data copied to clipboard!";
+    message.textContent="✓ Cassette data copied to clipboard!";
   }catch(error){
-    const area = document.createElement("textarea");
-    area.value = tape;
+    const area=document.createElement("textarea");
+    area.value=tape;
     document.body.appendChild(area);
     area.select();
 
-    const copied = document.execCommand("copy");
+    const copied=document.execCommand("copy");
     area.remove();
 
-    message.textContent = copied
+    message.textContent=copied
       ? "✓ Cassette data copied to clipboard!"
       : "Select and copy the cassette text manually.";
   }
@@ -1496,8 +1848,8 @@ document.getElementById("copyTapeBtn").addEventListener("click",async()=>{
    INITIALIZE PLAYER
 --------------------------------- */
 
-durationEl.textContent = "00:00";
-elapsedEl.textContent = "00:00";
+durationEl.textContent="00:00";
+elapsedEl.textContent="00:00";
 
 loadCollection();
 </script>

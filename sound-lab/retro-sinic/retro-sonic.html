@@ -84,9 +84,20 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
 .file-tools button{flex:1}
 .file-info{font-size:11px;color:var(--muted);line-height:1.6;margin-top:12px}
 .collection-count{font-size:11px;color:var(--accent);margin-top:12px}
-.collection-errors{font-size:11px;color:#ff9aad;line-height:1.6;margin-top:8px}
+.collection-errors{font-size:11px;color:#ff9aad;line-height:1.6;margin-top:8px;overflow-wrap:anywhere}
 .empty-list{font-size:12px;color:var(--muted);padding:18px;text-align:center;border:1px dashed var(--line);border-radius:10px}
-.footer{text-align:center;color:#667593;font-size:11px;margin-top:24px}
+.footer{
+  width:100%;margin:35px auto 0;padding:25px 0;
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;
+  color:#68738b;font-size:.75rem;
+}
+.creator-credit{
+  width:100%;margin-top:10px;padding-top:16px;
+  border-top:1px solid rgba(255,255,255,.08);
+  color:#9eacc7;text-align:center;letter-spacing:.2px;line-height:1.7;
+}
+.creator-credit strong{color:#00dcff;text-shadow:0 0 12px rgba(0,220,255,.35)}
+.creator-credit span{display:inline-block;margin-top:4px;font-size:11px;color:#68738b}
 .docs{margin-top:24px}
 .docs h3{color:var(--accent);font-size:14px;margin-top:24px}
 .docs p,.docs li{font-size:12px;line-height:1.8;color:var(--muted)}
@@ -141,6 +152,12 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
   header{align-items:flex-start;flex-direction:column}
   .panel{padding:15px}
   .cassette{height:210px}
+}
+@media(max-width:700px){
+  .footer{flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
 }
 </style>
 </head>
@@ -216,7 +233,7 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
   </div>
 
   <div class="track-list" id="trackList">
-    <div class="empty-list">Connecting to tape collection...</div>
+    <div class="empty-list">Connecting to GitHub tape collection...</div>
   </div>
 
   <div class="file-tools">
@@ -230,7 +247,8 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
   <div class="collection-errors" id="collectionErrors"></div>
 
   <div class="file-info">
-    Tapes are loaded from the GitHub repository.<br>
+    Tapes are loaded directly from the GitHub repository.<br>
+    No manifest or JSON file is required.<br>
     You can also open one local .txt cassette file.
     <br><br>
     <span style="color:var(--accent)">SOURCE · GITHUB TAPE COLLECTION</span>
@@ -333,27 +351,26 @@ hat = 1,1,1,1,1,1,1,1</pre>
   <h3>5. Add tapes to the GitHub collection</h3>
   <ol>
     <li>Create a new .txt cassette file.</li>
-    <li>Upload it into the <b>tape-collection</b> folder in your GitHub repository.</li>
-    <li>Open <b>collection.json</b> in that folder.</li>
-    <li>Add the filename to the tapes list.</li>
+    <li>Upload it into <b>sound-lab/retro-sinic/tape-collection</b> in your GitHub repository.</li>
     <li>Commit your changes.</li>
-    <li>Reload RetroSONIC to load the updated collection.</li>
+    <li>Reload RetroSONIC. The new cassette will be discovered automatically.</li>
   </ol>
 
   <div class="doc-note">
     <b>COLLECTION STRUCTURE</b>
-    <pre>your-project/
-├── index.html
-└── tape-collection/
-    ├── collection.json
-    ├── pixel-dream.txt
-    ├── neon-highway.txt
-    ├── dungeon-quest.txt
-    ├── boss-battle.txt
-    └── starry-night.txt</pre>
+    <pre>your-repository/
+└── sound-lab/
+    └── retro-sinic/
+        ├── index.html
+        └── tape-collection/
+            ├── pixel-dream.txt
+            ├── neon-highway.txt
+            ├── dungeon-quest.txt
+            ├── boss-battle.txt
+            └── starry-night.txt</pre>
     <p>
-      The collection manifest tells RetroSONIC which cassette files to load.
-      The actual music data remains inside the individual .txt files.
+      RetroSONIC uses the GitHub Contents API to discover .txt files in this
+      folder. You do not need to create or maintain a collection.json file.
     </p>
   </div>
 
@@ -389,9 +406,14 @@ hat = 1,1,1,1,1,1,1,1</pre>
   <div class="copy-status" id="copyStatus" aria-live="polite"></div>
 </section>
 
-<div class="footer">
-  RETROSONIC · WEB AUDIO SYNTH ENGINE · GITHUB TAPE COLLECTION
-</div>
+<footer>
+  <div class="creator-credit">
+    Crafted with ☕, 💻 and a little AI magic by <strong>Akli B.Y</strong> 🤖
+    <br>
+    <span>Human creativity, AI assistance… and a suspicious amount of elbow grease.</span>
+  </div>
+</footer>
+
 </div>
 
 <!-- CASSETTE JAM ERROR -->
@@ -413,8 +435,24 @@ hat = 1,1,1,1,1,1,1,1</pre>
    GITHUB COLLECTION CONFIGURATION
 --------------------------------- */
 
-const COLLECTION_FOLDER = "./tape-collection/";
-const COLLECTION_MANIFEST = COLLECTION_FOLDER + "collection.json";
+/*
+  IMPORTANT:
+  Replace these two values with your actual GitHub details.
+
+  Example:
+  const GITHUB_OWNER = "myusername";
+  const GITHUB_REPO = "my-project";
+
+  The folder path below is the path INSIDE the repository.
+*/
+
+const GITHUB_OWNER = "YOUR_GITHUB_USERNAME";
+const GITHUB_REPO = "YOUR_REPOSITORY_NAME";
+
+const COLLECTION_PATH = "sound-lab/retro-sinic/tape-collection";
+
+const GITHUB_API_URL =
+  `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${COLLECTION_PATH}`;
 
 let tracks = [];
 let currentTrack = 0;
@@ -428,6 +466,7 @@ let startTime = 0;
 let elapsedBeforePause = 0;
 let playDuration = 30;
 let currentTapeName = "";
+let progressAnimation = 0;
 
 const trackList = document.getElementById("trackList");
 const playBtn = document.getElementById("playBtn");
@@ -679,6 +718,7 @@ function parseTape(text,filename="cassette.txt"){
 
 /* --------------------------------
    LOAD GITHUB TAPE COLLECTION
+   No JSON manifest required.
 --------------------------------- */
 
 async function loadCollection(){
@@ -691,74 +731,122 @@ async function loadCollection(){
   document.getElementById("collectionErrors").textContent = "";
   document.getElementById("collectionCount").textContent = "COLLECTION · LOADING";
 
+  // Check that the repository configuration has been completed.
+  if(
+    !GITHUB_OWNER ||
+    !GITHUB_REPO ||
+    GITHUB_OWNER === "YOUR_GITHUB_USERNAME" ||
+    GITHUB_REPO === "YOUR_REPOSITORY_NAME"
+  ){
+    showCollectionError(
+      "CONFIGURATION REQUIRED: enter your GitHub username and repository name in the JavaScript configuration."
+    );
+    return;
+  }
+
   try{
-    const manifestResponse = await fetch(COLLECTION_MANIFEST,{
-      cache:"no-store"
+    const response = await fetch(GITHUB_API_URL,{
+      cache:"no-store",
+      headers:{
+        "Accept":"application/vnd.github+json"
+      }
     });
 
-    if(!manifestResponse.ok){
-      throw new Error(
-        `MANIFEST NOT FOUND — HTTP ${manifestResponse.status}`
-      );
+    if(!response.ok){
+      if(response.status === 404){
+        throw new Error(
+          "GITHUB FOLDER NOT FOUND. Check the repository name and COLLECTION_PATH."
+        );
+      }
+
+      if(response.status === 403){
+        throw new Error(
+          "GITHUB API RATE LIMIT OR ACCESS RESTRICTION. Try again later."
+        );
+      }
+
+      throw new Error(`GITHUB API ERROR — HTTP ${response.status}`);
     }
 
-    const manifest = await manifestResponse.json();
+    const files = await response.json();
 
-    if(!manifest || !Array.isArray(manifest.tapes)){
-      throw new Error("INVALID COLLECTION MANIFEST — EXPECTED A tapes ARRAY");
+    if(!Array.isArray(files)){
+      throw new Error("GITHUB API DID NOT RETURN A FOLDER FILE LIST.");
     }
 
-    if(manifest.tapes.length === 0){
-      throw new Error("YOUR TAPE COLLECTION IS EMPTY");
+    // Only take actual .txt files, not folders or other file types.
+    const tapeFiles = files.filter(file=>
+      file.type === "file" &&
+      typeof file.name === "string" &&
+      file.name.toLowerCase().endsWith(".txt") &&
+      typeof file.download_url === "string"
+    );
+
+    if(!tapeFiles.length){
+      tracks = [];
+      currentTrack = 0;
+      renderTracks();
+      updateEmptyPlayer();
+      throw new Error("NO .TXT CASSETTE FILES FOUND IN THE GITHUB FOLDER.");
     }
 
     const loadedTapes = [];
     const errors = [];
 
-    for(const filename of manifest.tapes){
-      if(
-        typeof filename !== "string" ||
-        !filename.toLowerCase().endsWith(".txt") ||
-        filename.includes("/") ||
-        filename.includes("\\") ||
-        filename.includes("..")
-      ){
-        errors.push(`INVALID FILENAME IN MANIFEST: ${String(filename)}`);
-        continue;
-      }
+    // Fetch each cassette independently.
+    const results = await Promise.all(
+      tapeFiles.map(async file=>{
+        try{
+          const tapeResponse = await fetch(file.download_url,{
+            cache:"no-store"
+          });
 
-      try{
-        const url = COLLECTION_FOLDER + encodeURIComponent(filename);
+          if(!tapeResponse.ok){
+            throw new Error(`HTTP ${tapeResponse.status}`);
+          }
 
-        const response = await fetch(url,{
-          cache:"no-store"
-        });
+          const content = await tapeResponse.text();
+          const validation = validateTape(content,file.name);
 
-        if(!response.ok){
-          throw new Error(`HTTP ${response.status}`);
+          if(!validation.valid){
+            throw new Error(validation.errors[0]);
+          }
+
+          return {
+            success:true,
+            tape:parseTape(content,file.name)
+          };
+
+        }catch(error){
+          return {
+            success:false,
+            filename:file.name,
+            error:error.message
+          };
         }
+      })
+    );
 
-        const content = await response.text();
-        const validation = validateTape(content,filename);
-
-        if(!validation.valid){
-          throw new Error(validation.errors[0]);
-        }
-
-        loadedTapes.push(parseTape(content,filename));
-
-      }catch(error){
-        errors.push(`${filename}: ${error.message}`);
+    results.forEach(result=>{
+      if(result.success){
+        loadedTapes.push(result.tape);
+      }else{
+        errors.push(`${result.filename}: ${result.error}`);
       }
-    }
+    });
 
     if(!loadedTapes.length){
       tracks = [];
       currentTrack = 0;
       renderTracks();
       updateEmptyPlayer();
-      throw new Error("NO VALID CASSETTES COULD BE LOADED");
+      throw new Error("NO VALID CASSETTES COULD BE LOADED.");
     }
+
+    // Sort by filename for a consistent collection order.
+    loadedTapes.sort((a,b)=>
+      a.filename.localeCompare(b.filename,undefined,{numeric:true,sensitivity:"base"})
+    );
 
     tracks = loadedTapes;
     currentTrack = 0;
@@ -791,7 +879,7 @@ async function loadCollection(){
 
     if(!tracks.length){
       trackList.innerHTML =
-        `<div class="empty-list">Unable to load the GitHub collection.<br>Check collection.json and your repository paths.</div>`;
+        `<div class="empty-list">Unable to load the GitHub collection.<br>Check your repository configuration and folder path.</div>`;
       updateEmptyPlayer();
     }
 
@@ -799,6 +887,26 @@ async function loadCollection(){
     reloadBtn.disabled = false;
     reloadBtn.textContent = "↻ Reload collection";
   }
+}
+
+function showCollectionError(message){
+  tracks = [];
+  currentTrack = 0;
+
+  trackList.innerHTML =
+    `<div class="empty-list">GitHub collection is not configured yet.</div>`;
+
+  document.getElementById("collectionCount").textContent =
+    "COLLECTION · CONFIGURATION REQUIRED";
+
+  document.getElementById("collectionErrors").textContent = message;
+
+  statusEl.textContent = "CONFIGURATION REQUIRED";
+
+  updateEmptyPlayer();
+
+  reloadBtn.disabled = false;
+  reloadBtn.textContent = "↻ Reload collection";
 }
 
 function updateEmptyPlayer(){
@@ -841,7 +949,7 @@ function renderTracks(){
 
     item.innerHTML = `
       <div class="track-color"
-        style="background:${track.color};box-shadow:0 0 12px ${track.color}55">
+        style="background:${escapeHTML(track.color)};box-shadow:0 0 12px ${escapeHTML(track.color)}55">
       </div>
       <div>
         <div class="track-name">${escapeHTML(track.title)}</div>
@@ -1011,7 +1119,7 @@ function scheduleStep(time){
 }
 
 function scheduler(){
-  if(!tracks.length) return;
+  if(!tracks.length || !playing) return;
 
   while(nextStepTime < audioCtx.currentTime+.12){
     scheduleStep(nextStepTime);
@@ -1027,6 +1135,10 @@ function startPlayback(){
   if(!tracks.length || playing) return;
 
   ensureAudio();
+
+  if(audioCtx.state === "suspended"){
+    audioCtx.resume();
+  }
 
   playing = true;
   walkman.classList.add("playing");
@@ -1055,6 +1167,8 @@ function pausePlayback(){
   walkman.classList.remove("playing");
   playBtn.textContent = "▶";
   statusEl.textContent = "PAUSED";
+
+  cancelAnimationFrame(progressAnimation);
 }
 
 function stopPlayback(){
@@ -1063,6 +1177,8 @@ function stopPlayback(){
     schedulerTimer = null;
     playing = false;
   }
+
+  cancelAnimationFrame(progressAnimation);
 
   elapsedBeforePause = 0;
   stepIndex = 0;
@@ -1091,7 +1207,7 @@ function updateProgress(){
   progressFill.style.width = percent+"%";
   elapsedEl.textContent = formatTime(elapsed%playDuration);
 
-  requestAnimationFrame(updateProgress);
+  progressAnimation = requestAnimationFrame(updateProgress);
 }
 
 function formatTime(seconds){

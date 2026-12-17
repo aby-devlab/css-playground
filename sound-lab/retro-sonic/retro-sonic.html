@@ -67,7 +67,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;ma
 .control-btn.play{width:66px;font-size:21px}
 .progress-wrap{display:flex;align-items:center;gap:10px;font-family:monospace;font-size:11px;color:var(--muted)}
 .progress{flex:1;height:6px;background:#27334d;border-radius:10px;overflow:hidden;cursor:pointer}
-.progress-fill{height:100%;width:0%;background:var(--accent);border-radius:10px}
+.progress-fill{height:100%;width:0%;background:var(--accent);border-radius:10px;transition:width .05s linear}
 .volume-row{display:flex;align-items:center;gap:12px;margin-top:16px;color:var(--muted);font-size:12px}
 input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
 .side-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
@@ -79,7 +79,8 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
 .track-color{width:10px;height:38px;border-radius:6px;flex-shrink:0}
 .track-name{font-weight:800;font-size:13px}
 .track-desc{color:var(--muted);font-size:11px;margin-top:3px}
-.track-bpm{margin-left:auto;font-family:monospace;font-size:11px;color:var(--muted)}
+.track-bpm{margin-left:auto;font-family:monospace;font-size:11px;color:var(--muted);text-align:right}
+.track-duration{font-size:10px;color:#647594;margin-top:4px}
 .file-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
 .file-tools button{flex:1}
 .file-info{font-size:11px;color:var(--muted);line-height:1.6;margin-top:12px}
@@ -207,10 +208,10 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
 
   <div class="progress-wrap">
     <span id="elapsed">00:00</span>
-    <div class="progress" id="progressBar">
+    <div class="progress" id="progressBar" title="Click to seek through the tape">
       <div class="progress-fill" id="progressFill"></div>
     </div>
-    <span id="duration">00:30</span>
+    <span id="duration">00:00</span>
   </div>
 
   <div class="volume-row">
@@ -303,12 +304,13 @@ hat = 1,1,1,1,1,1,1,1</pre>
   <p>
     Each line contains a sequence of values separated by commas.
     The player loops through these values repeatedly to create continuous music.
+    The total track length is determined by the number of melody steps and the BPM.
   </p>
 
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:15px">
     <div class="doc-card">
       <b style="color:#ffca58">notes</b>
-      <p>The main melody. Numbers represent MIDI pitch values.</p>
+      <p>The main melody. Numbers represent MIDI pitch values. Its length determines the cassette duration.</p>
     </div>
     <div class="doc-card">
       <b style="color:#56d6e8">bass</b>
@@ -431,18 +433,6 @@ hat = 1,1,1,1,1,1,1,1</pre>
 const GITHUB_OWNER = "aby-devlab";
 const GITHUB_REPO = "css-playground";
 
-/*
-  Your repository:
-  https://github.com/aby-devlab/css-playground
-
-  Main player folder:
-  sound-lab/retro-sonic
-
-  The loader checks:
-  1. sound-lab/retro-sonic/
-  2. sound-lab/retro-sonic/tape-collection/
-*/
-
 const COLLECTION_PATHS = [
   "sound-lab/retro-sonic",
   "sound-lab/retro-sonic/tape-collection"
@@ -467,7 +457,7 @@ let nextStepTime = 0;
 let stepIndex = 0;
 let startTime = 0;
 let elapsedBeforePause = 0;
-let playDuration = 30;
+let playDuration = 0;
 let currentTapeName = "";
 let progressAnimation = 0;
 
@@ -477,8 +467,38 @@ const walkman = document.getElementById("walkman");
 const statusEl = document.getElementById("status");
 const progressFill = document.getElementById("progressFill");
 const elapsedEl = document.getElementById("elapsed");
+const durationEl = document.getElementById("duration");
+const progressBar = document.getElementById("progressBar");
 const fileInput = document.getElementById("tapeInput");
 const reloadBtn = document.getElementById("reloadBtn");
+
+/* --------------------------------
+   DYNAMIC TRACK DURATION
+
+   Each melody value represents one
+   eighth-note step.
+
+   Duration = number of melody steps
+              × (60 / BPM / 2)
+--------------------------------- */
+
+function getTrackDuration(track){
+  if(!track || !track.notes || !track.notes.length || !track.bpm){
+    return 0;
+  }
+
+  const stepDuration = 60 / track.bpm / 2;
+  return track.notes.length * stepDuration;
+}
+
+function updateDurationDisplay(){
+  const track = tracks[currentTrack];
+
+  playDuration = getTrackDuration(track);
+
+  durationEl.textContent = formatTime(playDuration);
+  elapsedEl.textContent = formatTime(elapsedBeforePause);
+}
 
 /* --------------------------------
    CASSETTE ERROR MODAL
@@ -721,8 +741,6 @@ function parseTape(text,filename="cassette.txt"){
 
 /* --------------------------------
    GITHUB COLLECTION LOADER
-   Checks the main folder and its
-   optional tape-collection folder.
 --------------------------------- */
 
 async function getFolderFiles(path){
@@ -770,6 +788,9 @@ async function loadCollection(){
 
   tracks = [];
   currentTrack = 0;
+  playDuration = 0;
+  elapsedBeforePause = 0;
+
   renderTracks();
   updateEmptyPlayer();
 
@@ -793,7 +814,6 @@ async function loadCollection(){
       }
     }
 
-    // Avoid duplicate filenames if a file is returned twice.
     const uniqueFiles = new Map();
 
     allTapeFiles.forEach(file=>{
@@ -897,6 +917,7 @@ async function loadCollection(){
 
     tracks = [];
     currentTrack = 0;
+    playDuration = 0;
     renderTracks();
     updateEmptyPlayer();
 
@@ -924,7 +945,15 @@ function updateEmptyPlayer(){
   document.getElementById("cassetteLabel").childNodes[0].textContent = "NO CASSETTE";
   document.getElementById("cassetteSub").textContent = "SIDE A · SYNTH TAPE";
   document.documentElement.style.setProperty("--accent","#56d6e8");
+
   currentTapeName = "";
+  playDuration = 0;
+  elapsedBeforePause = 0;
+
+  durationEl.textContent = "00:00";
+  elapsedEl.textContent = "00:00";
+  progressFill.style.width = "0%";
+
   playBtn.disabled = true;
 }
 
@@ -959,11 +988,14 @@ function renderTracks(){
       <div class="track-color"
         style="background:${escapeHTML(track.color)};box-shadow:0 0 12px ${escapeHTML(track.color)}55">
       </div>
-      <div>
+      <div style="min-width:0">
         <div class="track-name">${escapeHTML(track.title)}</div>
         <div class="track-desc">${escapeHTML(track.style)} · ${escapeHTML(track.artist)}</div>
       </div>
-      <div class="track-bpm">${track.bpm} BPM</div>
+      <div class="track-bpm">
+        ${track.bpm} BPM
+        <div class="track-duration">${formatTime(getTrackDuration(track))}</div>
+      </div>
     `;
 
     item.addEventListener("click",()=>{
@@ -999,7 +1031,14 @@ function updateTrackInfo(){
 
   currentTapeName = t.title;
 
+  elapsedBeforePause = 0;
+  stepIndex = 0;
+
+  updateDurationDisplay();
+
+  progressFill.style.width = "0%";
   playBtn.disabled = false;
+
   renderTracks();
 }
 
@@ -1097,9 +1136,11 @@ function scheduleStep(time){
 
   const stepDuration = 60/t.bpm/2;
 
-  if(t.notes.length){
-    const note = t.notes[stepIndex%t.notes.length];
-    if(note>0) tone(midiToFreq(note),time,stepDuration*.82,t.wave,.13);
+  if(stepIndex >= t.notes.length) return;
+
+  const note = t.notes[stepIndex];
+  if(note>0){
+    tone(midiToFreq(note),time,stepDuration*.82,t.wave,.13);
   }
 
   if(t.bass.length && stepIndex%2===0){
@@ -1129,9 +1170,14 @@ function scheduleStep(time){
 function scheduler(){
   if(!tracks.length || !playing) return;
 
-  while(nextStepTime < audioCtx.currentTime+.12){
+  const track = tracks[currentTrack];
+
+  while(
+    nextStepTime < audioCtx.currentTime+.12 &&
+    stepIndex < track.notes.length
+  ){
     scheduleStep(nextStepTime);
-    nextStepTime += 60/tracks[currentTrack].bpm/2;
+    nextStepTime += 60/track.bpm/2;
   }
 }
 
@@ -1148,13 +1194,29 @@ function startPlayback(){
     audioCtx.resume();
   }
 
+  const track = tracks[currentTrack];
+
+  if(elapsedBeforePause >= playDuration){
+    elapsedBeforePause = 0;
+    stepIndex = 0;
+    progressFill.style.width = "0%";
+    elapsedEl.textContent = "00:00";
+  }
+
+  // Reconstruct the correct musical step when resuming.
+  const stepDuration = 60/track.bpm/2;
+  stepIndex = Math.min(
+    track.notes.length,
+    Math.floor(elapsedBeforePause/stepDuration)
+  );
+
   playing = true;
   walkman.classList.add("playing");
   playBtn.textContent = "❚❚";
 
   statusEl.textContent = "PLAYING · " + currentTapeName.toUpperCase();
 
-  startTime = audioCtx.currentTime;
+  startTime = audioCtx.currentTime-elapsedBeforePause;
   nextStepTime = audioCtx.currentTime+.05;
 
   schedulerTimer = setInterval(scheduler,25);
@@ -1170,13 +1232,40 @@ function pausePlayback(){
   clearInterval(schedulerTimer);
   schedulerTimer = null;
 
-  elapsedBeforePause += audioCtx.currentTime-startTime;
+  elapsedBeforePause = Math.min(
+    playDuration,
+    elapsedBeforePause + audioCtx.currentTime-startTime
+  );
 
   walkman.classList.remove("playing");
   playBtn.textContent = "▶";
   statusEl.textContent = "PAUSED";
 
   cancelAnimationFrame(progressAnimation);
+
+  updateProgressDisplay(elapsedBeforePause);
+}
+
+function finishPlayback(){
+  if(!playing) return;
+
+  playing = false;
+
+  clearInterval(schedulerTimer);
+  schedulerTimer = null;
+
+  cancelAnimationFrame(progressAnimation);
+
+  elapsedBeforePause = playDuration;
+  stepIndex = tracks[currentTrack].notes.length;
+
+  walkman.classList.remove("playing");
+  playBtn.textContent = "▶";
+
+  progressFill.style.width = "100%";
+  elapsedEl.textContent = formatTime(playDuration);
+
+  statusEl.textContent = "TRACK FINISHED";
 }
 
 function stopPlayback(){
@@ -1206,19 +1295,41 @@ function togglePlayback(){
   playing ? pausePlayback() : startPlayback();
 }
 
+/* --------------------------------
+   PROGRESS BAR
+
+   Progress now uses the actual
+   duration of the selected tape.
+--------------------------------- */
+
+function updateProgressDisplay(elapsed){
+  if(!playDuration) return;
+
+  const safeElapsed = Math.max(0,Math.min(elapsed,playDuration));
+  const percent = safeElapsed/playDuration*100;
+
+  progressFill.style.width = percent+"%";
+  elapsedEl.textContent = formatTime(safeElapsed);
+}
+
 function updateProgress(){
   if(!playing) return;
 
   const elapsed = elapsedBeforePause + audioCtx.currentTime-startTime;
-  const percent = (elapsed%playDuration)/playDuration*100;
 
-  progressFill.style.width = percent+"%";
-  elapsedEl.textContent = formatTime(elapsed%playDuration);
+  if(elapsed >= playDuration){
+    finishPlayback();
+    return;
+  }
+
+  updateProgressDisplay(elapsed);
 
   progressAnimation = requestAnimationFrame(updateProgress);
 }
 
 function formatTime(seconds){
+  if(!Number.isFinite(seconds) || seconds < 0) seconds = 0;
+
   const m = Math.floor(seconds/60);
   const s = Math.floor(seconds%60);
 
@@ -1235,6 +1346,43 @@ function changeTrack(direction){
   updateTrackInfo();
   statusEl.textContent = "TAPE SELECTED";
 }
+
+/* --------------------------------
+   SEEKING
+--------------------------------- */
+
+progressBar.addEventListener("click",e=>{
+  if(!tracks.length || !playDuration) return;
+
+  const rect = progressBar.getBoundingClientRect();
+
+  const pct = Math.max(
+    0,
+    Math.min(1,(e.clientX-rect.left)/rect.width)
+  );
+
+  elapsedBeforePause = pct*playDuration;
+
+  const track = tracks[currentTrack];
+  const stepDuration = 60/track.bpm/2;
+
+  stepIndex = Math.min(
+    track.notes.length,
+    Math.floor(elapsedBeforePause/stepDuration)
+  );
+
+  updateProgressDisplay(elapsedBeforePause);
+
+  if(playing){
+    if(elapsedBeforePause >= playDuration){
+      finishPlayback();
+      return;
+    }
+
+    startTime = audioCtx.currentTime-elapsedBeforePause;
+    nextStepTime = audioCtx.currentTime+.05;
+  }
+});
 
 /* --------------------------------
    LOCAL TXT FILE PICKER
@@ -1322,24 +1470,6 @@ document.getElementById("volume").addEventListener("input",e=>{
   if(masterGain) masterGain.gain.value = value;
 });
 
-document.getElementById("progressBar").addEventListener("click",e=>{
-  const rect = e.currentTarget.getBoundingClientRect();
-
-  const pct = Math.max(
-    0,
-    Math.min(1,(e.clientX-rect.left)/rect.width)
-  );
-
-  elapsedBeforePause = pct*playDuration;
-
-  if(playing){
-    startTime = audioCtx.currentTime-elapsedBeforePause;
-  }
-
-  progressFill.style.width = (pct*100)+"%";
-  elapsedEl.textContent = formatTime(elapsedBeforePause);
-});
-
 document.getElementById("copyTapeBtn").addEventListener("click",async()=>{
   const tape = document.getElementById("fullTapeExample").textContent;
   const message = document.getElementById("copyStatus");
@@ -1366,8 +1496,8 @@ document.getElementById("copyTapeBtn").addEventListener("click",async()=>{
    INITIALIZE PLAYER
 --------------------------------- */
 
-document.getElementById("duration").textContent =
-  formatTime(playDuration);
+durationEl.textContent = "00:00";
+elapsedEl.textContent = "00:00";
 
 loadCollection();
 </script>

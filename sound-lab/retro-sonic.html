@@ -222,22 +222,29 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
 <section class="panel">
   <div class="side-head">
     <div class="panel-title">TAPE COLLECTION</div>
-    <button class="small" id="refreshBtn">↻ Choose file</button>
   </div>
 
   <div class="track-list" id="trackList"></div>
 
   <div class="file-tools">
-    <button id="folderBtn">📄 Load cassette</button>
+    <button id="fileBtn">📄 Open .txt tape</button>
     <button id="demoBtn">🎵 Demo tapes</button>
   </div>
 
   <div class="file-info">
     Les morceaux sont synthétisés directement par le navigateur.<br>
-    Choisis un fichier <b>.txt</b> depuis ton ordinateur pour charger une cassette.
+    Clique sur <b>Open .txt tape</b> pour parcourir tes dossiers et sélectionner un seul fichier texte.
+    <br><br>
+    <span style="color:var(--accent)">FILTER ACTIVE · .TXT FILES ONLY</span>
   </div>
 
-  <input type="file" id="folderInput" accept=".txt,text/plain" hidden>
+  <!-- Native file picker: one .txt file at a time -->
+  <input
+    type="file"
+    id="tapeInput"
+    accept=".txt"
+    hidden
+  >
 </section>
 
 </div>
@@ -249,7 +256,7 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
     RetroSONIC reads music from simple <b>.txt</b> cassette files.
     Each file describes a track, its musical style, synthesizer waveform,
     notes and drum patterns. Create a text file, edit the values, then load
-    it using the <b>Load cassette</b> button.
+    it using the <b>Open .txt tape</b> button.
   </p>
 
   <h3>1. Tape information — [TAPE]</h3>
@@ -345,8 +352,8 @@ hat = 1,1,1,1,1,1,1,1</pre>
     <li>Open a text editor such as Notepad, VS Code or Gedit.</li>
     <li>Copy the cassette syntax and edit the values.</li>
     <li>Save the file with a <b>.txt</b> extension, for example <b>my-track.txt</b>.</li>
-    <li>Click <b>Load cassette</b> in RetroSONIC.</li>
-    <li>Navigate through your folders in the file browser.</li>
+    <li>Click <b>Open .txt tape</b> in RetroSONIC.</li>
+    <li>Navigate through your folders and subfolders in the file picker.</li>
     <li>Select one <b>.txt</b> cassette file and click Open.</li>
     <li>Press Play.</li>
   </ol>
@@ -399,7 +406,7 @@ hat = 1,1,1,1,1,1,1,1</pre>
     <li>Click <b>Copy tape</b>.</li>
     <li>Create a new text file named <b>my-first-tape.txt</b>.</li>
     <li>Paste the copied cassette data and save the file.</li>
-    <li>Click <b>Load cassette</b> in the player.</li>
+    <li>Click <b>Open .txt tape</b> in the player.</li>
     <li>Navigate to your saved file and select it.</li>
     <li>Click Open to load <b>Midnight Runner</b>.</li>
   </ol>
@@ -537,7 +544,7 @@ const walkman=document.getElementById("walkman");
 const statusEl=document.getElementById("status");
 const progressFill=document.getElementById("progressFill");
 const elapsedEl=document.getElementById("elapsed");
-const fileInput=document.getElementById("folderInput");
+const fileInput=document.getElementById("tapeInput");
 
 function showCassetteJam(reason){
   stopPlayback();
@@ -988,6 +995,7 @@ function changeTrack(direction){
 
 /* --------------------------------
    NATIVE TXT FILE PICKER
+   One file only — .txt filter
 --------------------------------- */
 
 function openFilePicker(){
@@ -995,13 +1003,13 @@ function openFilePicker(){
   fileInput.click();
 }
 
-document.getElementById("folderBtn").addEventListener("click",openFilePicker);
-document.getElementById("refreshBtn").addEventListener("click",openFilePicker);
+document.getElementById("fileBtn").addEventListener("click",openFilePicker);
 
 fileInput.addEventListener("change",async event=>{
   const file=event.target.files&&event.target.files[0];
   if(!file)return;
 
+  /* Extra validation in case the picker allows "All files" */
   if(!file.name.toLowerCase().endsWith(".txt")){
     showCassetteJam("PLEASE SELECT A .TXT CASSETTE FILE");
     event.target.value="";

@@ -342,26 +342,28 @@ hat = 1,1,1,1,1,1,1,1</pre>
   <h3>5. Add tapes to the GitHub collection</h3>
   <ol>
     <li>Create a new .txt cassette file.</li>
-    <li>Upload it directly into <b>sound-lab/retro-sinic/tape-collection</b> in your GitHub repository.</li>
+    <li>Upload it into <b>sound-lab/retro-sonic/</b> or <b>sound-lab/retro-sonic/tape-collection/</b>.</li>
     <li>Commit your changes.</li>
     <li>Reload RetroSONIC. The new cassette will be discovered automatically.</li>
   </ol>
 
   <div class="doc-note">
     <b>COLLECTION STRUCTURE</b>
-    <pre>your-repository/
+    <pre>css-playground/
 └── sound-lab/
-    └── retro-sinic/
+    └── retro-sonic/
         ├── index.html
-        └── tape-collection/
-            ├── pixel-dream.txt
-            ├── neon-highway.txt
-            ├── dungeon-quest.txt
-            ├── boss-battle.txt
-            └── starry-night.txt</pre>
+        ├── tape-collection/
+        │   ├── pixel-dream.txt
+        │   ├── neon-highway.txt
+        │   ├── dungeon-quest.txt
+        │   ├── boss-battle.txt
+        │   └── starry-night.txt
+        └── (or place .txt files directly here)</pre>
     <p>
-      RetroSONIC uses the GitHub Contents API to discover .txt files in this
-      folder. No collection.json file is necessary. The repository must be public
+      RetroSONIC uses the GitHub Contents API to discover .txt files.
+      It checks the player folder and the optional tape-collection subfolder.
+      No collection.json file is necessary. The repository must be public
       for this version to access its contents without authentication.
     </p>
   </div>
@@ -426,22 +428,28 @@ hat = 1,1,1,1,1,1,1,1</pre>
    GITHUB COLLECTION CONFIGURATION
 --------------------------------- */
 
+const GITHUB_OWNER = "aby-devlab";
+const GITHUB_REPO = "css-playground";
+
 /*
-  Replace the two placeholders with your actual GitHub details.
+  Your repository:
+  https://github.com/aby-devlab/css-playground
 
-  Example:
-  const GITHUB_OWNER = "aby-devlab";
-  const GITHUB_REPO = "my-project";
+  Main player folder:
+  sound-lab/retro-sonic
 
-  The folder path is relative to the repository root.
+  The loader checks:
+  1. sound-lab/retro-sonic/
+  2. sound-lab/retro-sonic/tape-collection/
 */
 
-const GITHUB_OWNER = "YOUR_GITHUB_USERNAME";
-const GITHUB_REPO = "YOUR_REPOSITORY_NAME";
-const COLLECTION_PATH = "sound-lab/retro-sinic/tape-collection";
+const COLLECTION_PATHS = [
+  "sound-lab/retro-sonic",
+  "sound-lab/retro-sonic/tape-collection"
+];
 
-function getGitHubCollectionURL(){
-  const encodedPath = COLLECTION_PATH
+function getGitHubCollectionURL(path){
+  const encodedPath = path
     .split("/")
     .map(part => encodeURIComponent(part))
     .join("/");
@@ -700,7 +708,7 @@ function parseTape(text,filename="cassette.txt"){
     artist:tape.artist,
     color:tape.color,
     bpm:Number(music.bpm),
-    wave:music.wave.toLowerCase(),
+    wave:(music.wave || "sine").toLowerCase(),
     notes:array("notes"),
     bass:array("bass"),
     chords:array("chords"),
@@ -712,9 +720,46 @@ function parseTape(text,filename="cassette.txt"){
 }
 
 /* --------------------------------
-   LOAD GITHUB TAPE COLLECTION
-   Automatically discovers .txt files.
+   GITHUB COLLECTION LOADER
+   Checks the main folder and its
+   optional tape-collection folder.
 --------------------------------- */
+
+async function getFolderFiles(path){
+  const response = await fetch(getGitHubCollectionURL(path),{
+    cache:"no-store",
+    headers:{
+      "Accept":"application/vnd.github+json"
+    }
+  });
+
+  if(!response.ok){
+    if(response.status === 404){
+      return [];
+    }
+
+    if(response.status === 403){
+      throw new Error(
+        "GITHUB API RATE LIMIT OR ACCESS RESTRICTION. Try again later."
+      );
+    }
+
+    throw new Error(`GITHUB API ERROR — HTTP ${response.status} (${path})`);
+  }
+
+  const files = await response.json();
+
+  if(!Array.isArray(files)){
+    throw new Error(`GITHUB DID NOT RETURN A FOLDER LIST FOR: ${path}`);
+  }
+
+  return files.filter(file=>
+    file.type === "file" &&
+    typeof file.name === "string" &&
+    file.name.toLowerCase().endsWith(".txt") &&
+    typeof file.download_url === "string"
+  );
+}
 
 async function loadCollection(){
   stopPlayback();
@@ -723,64 +768,52 @@ async function loadCollection(){
   reloadBtn.textContent = "⏳ Loading...";
   statusEl.textContent = "CONNECTING TO GITHUB...";
 
+  tracks = [];
+  currentTrack = 0;
+  renderTracks();
+  updateEmptyPlayer();
+
   document.getElementById("collectionErrors").textContent = "";
   document.getElementById("collectionCount").textContent = "COLLECTION · LOADING";
-
-  if(
-    !GITHUB_OWNER ||
-    !GITHUB_REPO ||
-    GITHUB_OWNER === "YOUR_GITHUB_USERNAME" ||
-    GITHUB_REPO === "YOUR_REPOSITORY_NAME"
-  ){
-    showCollectionError(
-      "CONFIGURATION REQUIRED: enter your GitHub username and repository name in the JavaScript configuration."
-    );
-    return;
-  }
+  trackList.innerHTML = '<div class="empty-list">Searching GitHub for cassette files...</div>';
 
   try{
-    const response = await fetch(getGitHubCollectionURL(),{
-      cache:"no-store",
-      headers:{
-        "Accept":"application/vnd.github+json"
+    let allTapeFiles = [];
+    const checkedFolders = [];
+    const folderErrors = [];
+
+    for(const path of COLLECTION_PATHS){
+      checkedFolders.push(path);
+
+      try{
+        const files = await getFolderFiles(path);
+        allTapeFiles.push(...files);
+      }catch(error){
+        folderErrors.push(error.message);
+      }
+    }
+
+    // Avoid duplicate filenames if a file is returned twice.
+    const uniqueFiles = new Map();
+
+    allTapeFiles.forEach(file=>{
+      const key = file.path || file.name;
+      if(!uniqueFiles.has(key)){
+        uniqueFiles.set(key,file);
       }
     });
 
-    if(!response.ok){
-      if(response.status === 404){
-        throw new Error(
-          "GITHUB FOLDER NOT FOUND. Check the repository name, visibility and COLLECTION_PATH."
-        );
-      }
-
-      if(response.status === 403){
-        throw new Error(
-          "GITHUB API RATE LIMIT OR ACCESS RESTRICTION. Try again later."
-        );
-      }
-
-      throw new Error(`GITHUB API ERROR — HTTP ${response.status}`);
-    }
-
-    const files = await response.json();
-
-    if(!Array.isArray(files)){
-      throw new Error("GITHUB API DID NOT RETURN A FOLDER FILE LIST.");
-    }
-
-    const tapeFiles = files.filter(file=>
-      file.type === "file" &&
-      typeof file.name === "string" &&
-      file.name.toLowerCase().endsWith(".txt") &&
-      typeof file.download_url === "string"
-    );
+    const tapeFiles = Array.from(uniqueFiles.values());
 
     if(!tapeFiles.length){
-      tracks = [];
-      currentTrack = 0;
-      renderTracks();
-      updateEmptyPlayer();
-      throw new Error("NO .TXT CASSETTE FILES FOUND IN THE GITHUB FOLDER.");
+      if(folderErrors.length){
+        throw new Error(folderErrors.join(" | "));
+      }
+
+      throw new Error(
+        "NO .TXT FILES FOUND. Checked: " + checkedFolders.join(" and ") +
+        ". Add your cassette files to one of these folders."
+      );
     }
 
     const loadedTapes = [];
@@ -828,11 +861,10 @@ async function loadCollection(){
     });
 
     if(!loadedTapes.length){
-      tracks = [];
-      currentTrack = 0;
-      renderTracks();
-      updateEmptyPlayer();
-      throw new Error("NO VALID CASSETTES COULD BE LOADED.");
+      throw new Error(
+        "GITHUB FILES WERE FOUND, BUT NONE CONTAINED VALID CASSETTE DATA. " +
+        errors.join(" | ")
+      );
     }
 
     loadedTapes.sort((a,b)=>
@@ -863,6 +895,11 @@ async function loadCollection(){
   }catch(error){
     console.error("Collection loading error:",error);
 
+    tracks = [];
+    currentTrack = 0;
+    renderTracks();
+    updateEmptyPlayer();
+
     document.getElementById("collectionCount").textContent =
       "COLLECTION · CONNECTION ERROR";
 
@@ -871,36 +908,13 @@ async function loadCollection(){
 
     statusEl.textContent = "COLLECTION UNAVAILABLE";
 
-    if(!tracks.length){
-      trackList.innerHTML =
-        `<div class="empty-list">Unable to load the GitHub collection.<br>Check your repository configuration and folder path.</div>`;
-      updateEmptyPlayer();
-    }
+    trackList.innerHTML =
+      `<div class="empty-list">Unable to load the GitHub collection.<br>${escapeHTML(error.message)}</div>`;
 
   }finally{
     reloadBtn.disabled = false;
     reloadBtn.textContent = "↻ Reload collection";
   }
-}
-
-function showCollectionError(message){
-  tracks = [];
-  currentTrack = 0;
-
-  trackList.innerHTML =
-    `<div class="empty-list">GitHub collection is not configured yet.</div>`;
-
-  document.getElementById("collectionCount").textContent =
-    "COLLECTION · CONFIGURATION REQUIRED";
-
-  document.getElementById("collectionErrors").textContent = message;
-
-  statusEl.textContent = "CONFIGURATION REQUIRED";
-
-  updateEmptyPlayer();
-
-  reloadBtn.disabled = false;
-  reloadBtn.textContent = "↻ Reload collection";
 }
 
 function updateEmptyPlayer(){

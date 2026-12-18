@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,11 +7,12 @@
 <meta name="theme-color" content="#080b16">
 <meta name="description" content="RetroSONIC — Online synth cassette player and digital sound lab.">
 <title>RetroSONIC — Tape Player</title>
+
 <style>
 :root{--bg:#080b16;--panel:#11182a;--panel2:#18223a;--line:#2b3855;--text:#edf3ff;--muted:#8493b2;--accent:#56d6e8}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0%,#192542 0%,transparent 45%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:24px 14px 40px}
-button,input{font:inherit}
+button,input,select,textarea{font:inherit}
 button{border:1px solid var(--line);color:var(--text);background:#18223a;border-radius:10px;padding:10px 14px;cursor:pointer;transition:.18s}
 button:hover{border-color:var(--accent);background:#202d49;transform:translateY(-1px)}
 button:active{transform:scale(.97)}
@@ -23,8 +25,11 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;ma
 .brand{font-size:clamp(22px,4vw,34px);font-weight:950;letter-spacing:3px}
 .brand span{color:var(--accent)}
 .subtitle{color:var(--muted);font-size:12px;letter-spacing:2px;margin-top:4px}
+.header-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .status{color:#7be6ad;font-size:11px;letter-spacing:1px;display:flex;align-items:center;gap:8px}
 .status:before{content:"";width:7px;height:7px;border-radius:50%;background:#7be6ad;box-shadow:0 0 10px #7be6ad}
+.ai-open-btn{font-size:11px;font-weight:900;letter-spacing:1px;color:#07131c;background:linear-gradient(110deg,#56d6e8,#9a8cff);border:0;box-shadow:0 0 22px #56d6e833}
+.ai-open-btn:hover{background:linear-gradient(110deg,#8ceafa,#b9adff);box-shadow:0 0 28px #56d6e866}
 .layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(270px,.8fr);gap:20px;align-items:stretch}
 .panel{background:linear-gradient(145deg,var(--panel),#0d1322);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 20px 50px #0004}
 .panel-title{font-size:12px;font-weight:800;letter-spacing:2px;color:var(--muted);margin-bottom:18px}
@@ -120,11 +125,65 @@ input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
 .jam-box button:hover{background:#ff8ca3}
 @keyframes jamShake{0%{transform:translateX(-12px) rotate(-1deg);opacity:0}25%{transform:translateX(10px) rotate(1deg)}50%{transform:translateX(-7px)}75%{transform:translateX(4px)}100%{transform:translateX(0);opacity:1}}
 @keyframes jamWobble{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
-@media(max-width:760px){.layout{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}.panel{padding:15px}.cassette{height:210px}.collection-panel{overflow:visible}.track-list{max-height:300px}}
+
+/* Composer modal */
+.composer-overlay{position:fixed;inset:0;z-index:1500;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(3,6,17,.72);backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px)}
+.composer-overlay.open{display:flex;animation:composerFade .2s ease}
+@keyframes composerFade{from{opacity:0}to{opacity:1}}
+body.composer-open{overflow:hidden}
+body.composer-open>.app{filter:blur(5px);transform:scale(.995);pointer-events:none;user-select:none}
+.composer-window{width:min(780px,100%);max-height:min(90vh,900px);overflow:auto;background:linear-gradient(145deg,#151f35,#090f1d);border:1px solid #56d6e866;border-radius:20px;box-shadow:0 0 70px #56d6e822,0 30px 100px #000b;position:relative;animation:composerPop .25s ease}
+@keyframes composerPop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.composer-head{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:20px 22px;border-bottom:1px solid #ffffff12;position:sticky;top:0;z-index:2;background:#111a2bf2;backdrop-filter:blur(12px)}
+.composer-brand{font-weight:950;letter-spacing:2px;font-size:16px}
+.composer-brand span{color:var(--accent)}
+.composer-subtitle{font-size:10px;letter-spacing:1.5px;color:var(--muted);margin-top:4px}
+.composer-close{width:38px;height:38px;padding:0;display:grid;place-items:center;font-size:20px;border-radius:10px}
+.composer-body{padding:22px}
+.composer-intro{color:#aebbd3;font-size:12px;line-height:1.7;margin:0 0 18px}
+.composer-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:15px}
+.composer-field{min-width:0}
+.composer-field label{display:block;font-size:10px;font-weight:800;letter-spacing:1.4px;color:#91a1bf;margin-bottom:7px}
+.composer-field input,.composer-field select,.composer-field textarea,.composer-output{width:100%;border:1px solid #2b3b5c;border-radius:10px;background:#080f1e;color:#edf3ff;padding:11px 12px;outline:none}
+.composer-field input:focus,.composer-field select:focus,.composer-field textarea:focus,.composer-output:focus{border-color:var(--accent);box-shadow:0 0 0 3px #56d6e81a}
+.composer-field textarea{min-height:100px;resize:vertical;line-height:1.6;font-size:13px}
+.composer-field select{cursor:pointer}
+.composer-field option{background:#10182a}
+.composer-hint{font-size:10px;color:#7484a3;margin-top:6px;line-height:1.5}
+.composer-actions{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
+.composer-actions button{font-size:11px;font-weight:850;letter-spacing:.5px}
+.composer-generate{flex:1;min-width:180px;background:linear-gradient(110deg,#56d6e8,#9a8cff)!important;color:#07131c!important;border:0!important;font-weight:950!important}
+.composer-generate:hover{filter:brightness(1.12)}
+.composer-output-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:20px 0 8px}
+.composer-output-head label{font-size:10px;font-weight:900;letter-spacing:1.5px;color:#91a1bf}
+.composer-output{display:block;min-height:250px;resize:vertical;font:12px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;color:#9fe8ce;tab-size:2}
+.composer-status{min-height:22px;margin:10px 0;font-size:11px;line-height:1.6;color:#93a4c2;overflow-wrap:anywhere}
+.composer-status.good{color:#7be6ad}
+.composer-status.bad{color:#ff9aad}
+.composer-footer{border-top:1px solid #ffffff12;padding:14px 22px;color:#687998;font-size:10px;line-height:1.6}
+.custom-tempo-wrap[hidden]{display:none}
+@media(max-width:760px){
+ .layout{grid-template-columns:1fr}
+ header{align-items:flex-start;flex-direction:column}
+ .header-actions{width:100%;justify-content:space-between}
+ .panel{padding:15px}
+ .cassette{height:210px}
+ .collection-panel{overflow:visible}
+ .track-list{max-height:300px}
+}
+@media(max-width:520px){
+ .composer-overlay{padding:8px}
+ .composer-window{max-height:96vh;border-radius:14px}
+ .composer-head{padding:15px}
+ .composer-body{padding:15px}
+ .composer-grid{grid-template-columns:1fr}
+ .composer-actions button{flex:1}
+ .composer-output{min-height:210px}
+}
 @media(max-width:420px){.controls{gap:6px}.control-btn{width:42px;height:44px}.control-btn.play{width:56px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
-/* ---------- visual polish ---------- */
+/* Visual polish */
 button{box-shadow:0 2px 0 #0005,inset 0 1px 0 #ffffff10}
 button:focus-visible,input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .control-btn svg{width:20px;height:20px;fill:currentColor;pointer-events:none}
@@ -176,14 +235,15 @@ body.is-playing .track.active .eq i:nth-child(4){animation-duration:.65s;animati
     <div class="brand">RETRO<span>SONIC</span></div>
     <div class="subtitle">SYNTH TAPE PLAYER · DIGITAL SOUND LAB</div>
   </div>
-  <div class="status" id="status">CONNECTING TO COLLECTION...</div>
+  <div class="header-actions">
+    <button class="ai-open-btn" id="openComposerBtn">✦ AI COMPOSER</button>
+    <div class="status" id="status">CONNECTING TO COLLECTION...</div>
+  </div>
 </header>
 
 <div class="layout">
-
 <section class="panel">
   <div class="panel-title">CASSETTE DECK</div>
-
   <div class="walkman" id="walkman">
     <div class="walkman-top">
       <div class="walkman-logo">RETROSONIC</div>
@@ -222,12 +282,9 @@ body.is-playing .track.active .eq i:nth-child(4){animation-duration:.65s;animati
 
   <div class="progress-wrap">
     <span id="elapsed">00:00</span>
-    <div class="progress" id="progressBar" title="Click or drag to seek">
-      <div class="progress-fill" id="progressFill"></div>
-    </div>
+    <div class="progress" id="progressBar" title="Click or drag to seek"><div class="progress-fill" id="progressFill"></div></div>
     <span id="duration">00:00</span>
   </div>
-
   <div class="volume-row">
     <span>🔈 VOLUME</span>
     <input type="range" id="volume" min="0" max="1" step=".01" value=".45" aria-label="Volume">
@@ -237,7 +294,6 @@ body.is-playing .track.active .eq i:nth-child(4){animation-duration:.65s;animati
 
 <section class="panel collection-panel" id="collectionPanel">
   <div class="side-head"><div class="panel-title">TAPE COLLECTION</div></div>
-
   <div class="track-navigation">
     <span class="track-navigation-label" id="trackNavigationLabel">TRACKS · 0</span>
     <div class="track-navigation-controls">
@@ -245,38 +301,27 @@ body.is-playing .track.active .eq i:nth-child(4){animation-duration:.65s;animati
       <button class="track-nav-btn" id="trackDownBtn" title="Scroll down through tracks" aria-label="Scroll down through tracks" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     </div>
   </div>
-
-  <div class="track-list" id="trackList" role="list">
-    <div class="empty-list">Connecting to GitHub tape collection...</div>
-  </div>
-
+  <div class="track-list" id="trackList" role="list"><div class="empty-list">Connecting to GitHub tape collection...</div></div>
   <div class="file-tools">
     <button id="fileBtn">📄 Open local .txt</button>
     <button id="reloadBtn">↻ Reload collection</button>
   </div>
-
   <div class="collection-count" id="collectionCount">COLLECTION · LOADING</div>
   <div class="collection-errors" id="collectionErrors"></div>
   <div class="collection-notes" id="collectionNotes"></div>
-
   <div class="file-info">
     Tapes are loaded directly from the GitHub repository.<br>
     No manifest or JSON file is required.<br>
     You can also open one local .txt cassette file.
-    <br><br>
-    <span style="color:var(--accent)">SOURCE · GITHUB TAPE COLLECTION</span>
+    <br><br><span style="color:var(--accent)">SOURCE · GITHUB TAPE COLLECTION</span>
   </div>
-
   <input type="file" id="tapeInput" accept=".txt" hidden>
 </section>
-
 </div>
 
 <section class="panel docs">
   <div class="panel-title">📼 CREATE YOUR OWN SYNTH TAPE</div>
-
   <p>RetroSONIC reads music from simple <b>.txt</b> cassette files with three sections: <b>[TAPE]</b> (title, style, artist, color), <b>[MUSIC]</b> (bpm, wave: square, sawtooth, triangle or sine) and <b>[MELODY]</b> (the patterns below).</p>
-
   <h3>Pattern lanes</h3>
   <p>Every lane is a comma-separated list. For <b>notes, bass and chords</b>, 0 is silence and values are MIDI notes (1–127). Drums use 1 (hit) or 0. The melody sets the tape length: one value is one step (an eighth note).</p>
   <div style="overflow:auto">
@@ -291,17 +336,12 @@ body.is-playing .track.active .eq i:nth-child(4){animation-duration:.65s;animati
     </table>
   </div>
   <p>Lanes that are shorter than needed loop; extra values are never played. The player lists any lane-length mismatches under the collection. With Repeat on, the tape loops seamlessly; with Repeat off it stops after the last step.</p>
-
   <div class="example-heading">
-    <div>
-      <h3>Complete cassette example</h3>
-      <div class="example-meta">my-first-tape.txt · Ready to use</div>
-    </div>
+    <div><h3>Complete cassette example</h3><div class="example-meta">my-first-tape.txt · Ready to use</div></div>
     <button class="small primary" id="copyTapeBtn">Copy tape</button>
   </div>
-
   <div class="example-box">
-    <pre id="fullTapeExample">[TAPE]
+<pre id="fullTapeExample">[TAPE]
 title = Midnight Runner
 style = Synthwave / Night Drive
 artist = Digital Dreams
@@ -325,21 +365,98 @@ hat = 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1</pre>
 <footer>
   <div class="creator-credit">
     Crafted with ☕, 💻 and a little AI magic by <strong>Akli B.Y</strong> 🤖
-    <br>
-    <span>Human creativity, AI assistance… and a suspicious amount of elbow grease.</span>
+    <br><span>Human creativity, AI assistance… and a suspicious amount of elbow grease.</span>
   </div>
 </footer>
-
 </div>
 
+<!-- AI COMPOSER MODAL -->
+<div class="composer-overlay" id="composerOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="composerTitle">
+  <div class="composer-window">
+    <div class="composer-head">
+      <div>
+        <div class="composer-brand" id="composerTitle">RETRO<span>SONIC</span> · AI COMPOSER</div>
+        <div class="composer-subtitle">TURN YOUR IDEA INTO A SYNTH CASSETTE</div>
+      </div>
+      <button class="composer-close" id="closeComposerBtn" aria-label="Close composer" title="Close">✕</button>
+    </div>
+
+    <div class="composer-body">
+      <p class="composer-intro">Describe the track you want. The composer will create a RetroSONIC cassette that you can edit, validate, play in the deck or download as a text file.</p>
+
+      <div class="composer-field">
+        <label for="aiPrompt">YOUR MUSIC IDEA</label>
+        <textarea id="aiPrompt" maxlength="1000" placeholder="Example: An energetic 8-bit boss battle theme. Aggressive bass, memorable heroic melody, punchy drums and a dramatic final section."></textarea>
+        <div class="composer-hint">Be descriptive: mood, instruments, rhythm, atmosphere, energy, musical references.</div>
+      </div>
+
+      <div class="composer-grid" style="margin-top:16px">
+        <div class="composer-field">
+          <label for="aiGenre">GENRE / STYLE</label>
+          <input id="aiGenre" type="text" maxlength="80" value="Chiptune / Boss Battle" placeholder="Synthwave, ambient, chiptune...">
+        </div>
+        <div class="composer-field">
+          <label for="aiTempo">TEMPO</label>
+          <select id="aiTempo">
+            <option value="80">80 BPM · Slow</option>
+            <option value="100">100 BPM · Relaxed</option>
+            <option value="118">118 BPM · Mid-tempo</option>
+            <option value="128">128 BPM · Dance</option>
+            <option value="140">140 BPM · Fast</option>
+            <option value="145" selected>145 BPM · Action</option>
+            <option value="160">160 BPM · Intense</option>
+            <option value="180">180 BPM · Very fast</option>
+            <option value="custom">Custom BPM</option>
+          </select>
+          <div class="custom-tempo-wrap" id="customTempoWrap" hidden style="margin-top:8px">
+            <input id="aiCustomTempo" type="number" min="40" max="240" step="1" value="145" aria-label="Custom tempo">
+          </div>
+        </div>
+        <div class="composer-field">
+          <label for="aiSteps">TAPE LENGTH</label>
+          <select id="aiSteps">
+            <option value="16">16 steps · Short loop</option>
+            <option value="32" selected>32 steps · Standard</option>
+            <option value="64">64 steps · Extended</option>
+            <option value="96">96 steps · Long track</option>
+          </select>
+        </div>
+        <div class="composer-field">
+          <label>OUTPUT FORMAT</label>
+          <input type="text" value="RetroSONIC Tape · .txt" readonly>
+          <div class="composer-hint">Compatible with the original cassette player.</div>
+        </div>
+      </div>
+
+      <div class="composer-actions">
+        <button class="composer-generate" id="generateTapeBtn">✦ GENERATE TRACK</button>
+        <button id="clearComposerBtn">CLEAR</button>
+      </div>
+
+      <div class="composer-output-head">
+        <label for="generatedTape">GENERATED CASSETTE · EDITABLE</label>
+        <button class="small" id="copyGeneratedBtn">COPY</button>
+      </div>
+      <textarea class="composer-output" id="generatedTape" spellcheck="false" placeholder="[TAPE]&#10;Your generated cassette will appear here..."></textarea>
+
+      <div class="composer-status" id="composerStatus" aria-live="polite">Ready. Describe your idea and generate your first tape.</div>
+
+      <div class="composer-actions">
+        <button id="validateGeneratedBtn">✓ VALIDATE</button>
+        <button class="primary" id="playGeneratedBtn">▶ LOAD INTO PLAYER</button>
+        <button id="downloadGeneratedBtn">↓ DOWNLOAD .TXT</button>
+      </div>
+    </div>
+    <div class="composer-footer">AI COMPOSER · Powered by your RetroSONIC generation service. Your API key stays on the server, not in this page.</div>
+  </div>
+</div>
+
+<!-- CASSETTE JAM DIALOG -->
 <div class="jam-overlay" id="jamOverlay" role="dialog" aria-modal="true" aria-labelledby="jamTitle">
   <div class="jam-box">
     <div class="jam-icon">📼</div>
     <div class="jam-title" id="jamTitle">YOUR CASSETTE HAS JAMMED!</div>
-    <div class="jam-message">
-      Oh no! Something went wrong inside the tape deck.<br>
-      This cassette doesn't seem to follow the RetroSONIC tape format.
-    </div>
+    <div class="jam-message">Oh no! Something went wrong inside the tape deck.<br>This cassette doesn't seem to follow the RetroSONIC tape format.</div>
     <div class="jam-detail" id="jamDetail">UNKNOWN TAPE ERROR</div>
     <button id="jamOkBtn">↻ EJECT CASSETTE</button>
   </div>
@@ -352,10 +469,11 @@ hat = 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1</pre>
 const GITHUB_OWNER = "aby-devlab";
 const GITHUB_REPO = "css-playground";
 const COLLECTION_PATHS = ["sound-lab/retro-sonic","sound-lab/retro-sonic/tape-collection"];
-const CACHE_TTL = 10*60*1000;   // GitHub folder listing cache (API allows only 60 requests/hour)
+const CACHE_TTL = 10*60*1000;
 const SHUTTLE_SPEED = 3;
 const $ = id => document.getElementById(id);
 
+/* IMPORTANT: Correct GitHub API URL */
 function getGitHubCollectionURL(path){
   const p = path.split("/").map(encodeURIComponent).join("/");
   return `https://api.github.com/repos/${encodeURIComponent(GITHUB_OWNER)}/${encodeURIComponent(GITHUB_REPO)}/contents/${p}`;
@@ -364,12 +482,11 @@ function getGitHubCollectionURL(path){
 /* ================================
    STATE
 ================================ */
-let tracks = [], currentTrack = 0, playing = false, repeatMode = "one";   // "one" | "all" | "off"
+let tracks = [], currentTrack = 0, playing = false, repeatMode = "one";
 let audioCtx = null, masterGain = null, outputGain = null, noiseBuffer = null;
 let tickWorker = null, schedulerTimer = null, lookahead = .4;
 let nextStepTime = 0, stepIndex = 0;
-let startTime = 0;            // audio-clock time at which tape position 0 is/was played
-let elapsedBeforePause = 0, playDuration = 0, currentTapeName = "";
+let startTime = 0, elapsedBeforePause = 0, playDuration = 0, currentTapeName = "";
 let progressAnimation = 0, scrubbing = false;
 let shuttleTimer = null, shuttleDirection = 0, shuttlePosition = 0, shuttleLastClock = 0, shuttleLastAudibleStep = null;
 const activeSources = new Set();
@@ -379,15 +496,12 @@ const progressFill = $("progressFill"), elapsedEl = $("elapsed"), durationEl = $
 const fileInput = $("tapeInput"), reloadBtn = $("reloadBtn"), repeatBtn = $("repeatBtn");
 const rewindBtn = $("rewindBtn"), fastForwardBtn = $("fastForwardBtn");
 const trackUpBtn = $("trackUpBtn"), trackDownBtn = $("trackDownBtn"), trackNavigationLabel = $("trackNavigationLabel");
-
 const getStepDuration = t => 60/t.bpm/2;
 
-/* play / pause icons */
 const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
 const ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
 const setPlayIcon = isPlaying => {playBtn.innerHTML = isPlaying ? ICON_PAUSE : ICON_PLAY;};
 
-/* progress bar + tape spools (supply spool shrinks, take-up spool grows) */
 function setFill(pct){
   progressFill.style.width = pct+"%";
   const p = Math.max(0,Math.min(1,pct/100)), rmin = 22, rmax = 40;
@@ -396,9 +510,7 @@ function setFill(pct){
   walkman.style.setProperty("--wr",d(p));
 }
 
-/* ================================
-   REELS
-================================ */
+/* REELS */
 function setReelDirection(direction){
   document.body.classList.toggle("is-playing",playing);
   walkman.classList.remove("rewinding","fast-forwarding");
@@ -407,9 +519,7 @@ function setReelDirection(direction){
   else walkman.classList.toggle("playing",playing);
 }
 
-/* ================================
-   TRACK LIST NAVIGATION
-================================ */
+/* TRACK NAVIGATION */
 function updateTrackNavigation(){
   const maxScroll = trackList.scrollHeight-trackList.clientHeight;
   const canScroll = maxScroll > 2;
@@ -417,19 +527,16 @@ function updateTrackNavigation(){
   trackDownBtn.disabled = !canScroll || trackList.scrollTop >= maxScroll-2;
   trackNavigationLabel.textContent = `TRACKS · ${tracks.length}`;
 }
-
 function scrollTrackList(direction){
   const first = trackList.querySelector(".track");
   if(!first) return;
   const gap = parseFloat(getComputedStyle(trackList).rowGap) || 0;
   trackList.scrollBy({top:direction*(first.getBoundingClientRect().height+gap),behavior:"smooth"});
 }
-
 trackUpBtn.addEventListener("click",()=>scrollTrackList(-1));
 trackDownBtn.addEventListener("click",()=>scrollTrackList(1));
 trackList.addEventListener("scroll",updateTrackNavigation);
 window.addEventListener("resize",updateTrackNavigation);
-
 function keepActiveTrackVisible(){
   const item = trackList.querySelector(".track.active");
   if(!item) return;
@@ -439,9 +546,7 @@ function keepActiveTrackVisible(){
   updateTrackNavigation();
 }
 
-/* ================================
-   REPEAT
-================================ */
+/* REPEAT */
 const ICON_REPEAT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>';
 const ICON_REPEAT_ONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/><path d="M10.5 10.5l1.5-1v6"/></svg>';
 const REPEAT_LABELS = {
@@ -449,7 +554,6 @@ const REPEAT_LABELS = {
   all:{title:"Repeat all — click for repeat one",aria:"Repeat all",status:"REPEAT ALL · "},
   off:{title:"Repeat off — click for repeat all",aria:"Repeat off",status:"PLAYING · "}
 };
-
 function updateRepeatButton(){
   const l = REPEAT_LABELS[repeatMode];
   repeatBtn.classList.toggle("active",repeatMode !== "off");
@@ -458,7 +562,6 @@ function updateRepeatButton(){
   repeatBtn.setAttribute("aria-label",l.aria);
   repeatBtn.innerHTML = repeatMode === "one" ? ICON_REPEAT_ONE : ICON_REPEAT;
 }
-
 repeatBtn.addEventListener("click",()=>{
   repeatMode = repeatMode === "one" ? "off" : repeatMode === "off" ? "all" : "one";
   updateRepeatButton();
@@ -467,69 +570,53 @@ repeatBtn.addEventListener("click",()=>{
 });
 updateRepeatButton();
 
-/* ================================
-   DURATION
-================================ */
+/* DURATION */
 function getTrackDuration(track){
   if(!track || !track.notes || !track.notes.length || !track.bpm) return 0;
   return track.notes.length*getStepDuration(track);
 }
-
 function updateDurationDisplay(){
   playDuration = getTrackDuration(tracks[currentTrack]);
   durationEl.textContent = formatTime(playDuration);
   elapsedEl.textContent = formatTime(elapsedBeforePause);
 }
 
-/* ================================
-   AUDIO SOURCE CLEANUP
-================================ */
+/* AUDIO CLEANUP */
 function registerSource(source){
   activeSources.add(source);
   source.addEventListener("ended",()=>activeSources.delete(source));
 }
-
 function stopAllAudioSources(){
   activeSources.forEach(s=>{try{s.stop();}catch(e){}});
   activeSources.clear();
 }
 
-/* ================================
-   ERROR MODAL
-================================ */
+/* ERROR MODAL */
 function showCassetteJam(reason){
   stopPlayback();
   $("jamDetail").textContent = reason;
   $("jamOverlay").classList.add("open");
   statusEl.textContent = "TAPE JAMMED!";
 }
-
 function closeCassetteJam(){
   $("jamOverlay").classList.remove("open");
   statusEl.textContent = tracks.length ? "TAPE DECK READY" : "READY TO LOAD";
 }
-
 $("jamOkBtn").addEventListener("click",closeCassetteJam);
 $("jamOverlay").addEventListener("click",e=>{if(e.target.id==="jamOverlay") closeCassetteJam();});
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape" && $("jamOverlay").classList.contains("open")) closeCassetteJam();
 });
+const summarizeErrors = errors => errors.slice(0,3).join(" · ")+(errors.length>3?` (+${errors.length-3} more)`:"");
 
-const summarizeErrors = errors =>
-  errors.slice(0,3).join(" · ") + (errors.length>3 ? ` (+${errors.length-3} more)` : "");
-
-/* ================================
-   VALIDATION (all errors + lane-length warnings)
-================================ */
+/* VALIDATION */
 function validateTape(text,filename="cassette.txt"){
   const errors = [], sections = ["TAPE","MUSIC","MELODY"], found = {};
   const values = {TAPE:{},MUSIC:{},MELODY:{}};
   let cur = "";
-
   text.split(/\r?\n/).forEach((raw,index)=>{
     const line = raw.trim();
     if(!line || line.startsWith("#") || line.startsWith(";")) return;
-
     const sm = line.match(/^\[([A-Z]+)\]$/i);
     if(sm){
       cur = sm[1].toUpperCase();
@@ -539,34 +626,27 @@ function validateTape(text,filename="cassette.txt"){
       return;
     }
     if(/^\[/.test(line)){errors.push(`BROKEN SECTION HEADER — LINE ${index+1}`);return;}
-
     const eq = line.indexOf("=");
     if(eq < 1){errors.push(`INVALID LINE ${index+1} — EXPECTED key = value`);return;}
     if(!cur){errors.push(`DATA OUTSIDE A SECTION — LINE ${index+1}`);return;}
-    if(!sections.includes(cur)) return;   // lines inside an unknown section: already reported
-
+    if(!sections.includes(cur)) return;
     const key = line.slice(0,eq).trim().toLowerCase(), value = line.slice(eq+1).trim();
     if(!key || !value){errors.push(`EMPTY KEY OR VALUE — LINE ${index+1}`);return;}
     if(values[cur][key] !== undefined){errors.push(`DUPLICATE KEY "${key}" — LINE ${index+1}`);return;}
     values[cur][key] = value;
   });
-
   sections.forEach(s=>{if(!found[s]) errors.push(`MISSING SECTION [${s}]`);});
-
   const tape = values.TAPE, music = values.MUSIC, melody = values.MELODY;
-
   if(found.TAPE){
     ["title","style","artist","color"].forEach(k=>{if(!tape[k]) errors.push(`MISSING TAPE PROPERTY: ${k}`);});
     if(tape.color && !/^#[0-9a-f]{6}$/i.test(tape.color)) errors.push("INVALID COLOR — USE HEX FORMAT, e.g. #56d6e8");
   }
-
   if(found.MUSIC){
     if(!music.bpm) errors.push("MISSING MUSIC PROPERTY: bpm");
     else if(!/^\d+$/.test(music.bpm) || Number(music.bpm)<40 || Number(music.bpm)>240) errors.push("INVALID BPM — USE A NUMBER BETWEEN 40 AND 240");
     if(!music.wave) errors.push("MISSING MUSIC PROPERTY: wave");
     else if(!["square","sawtooth","triangle","sine"].includes(music.wave.toLowerCase())) errors.push("INVALID WAVEFORM — USE square, sawtooth, triangle OR sine");
   }
-
   const arrayKeys = ["notes","bass","chords","kick","snare","hat"];
   arrayKeys.forEach(key=>{
     if(melody[key] === undefined) return;
@@ -580,14 +660,10 @@ function validateTape(text,filename="cassette.txt"){
       errors.push(`INVALID ${key.toUpperCase()} — USE 0 FOR SILENCE OR MIDI VALUES 1 TO 127`);
     }
   });
-
   if(found.MELODY && !melody.notes) errors.push("NO MELODY FOUND — ADD A notes= LINE");
-
   Object.keys(tape).forEach(k=>{if(!["title","style","artist","color"].includes(k)) errors.push(`UNKNOWN TAPE PROPERTY: ${k}`);});
   Object.keys(music).forEach(k=>{if(!["bpm","wave"].includes(k)) errors.push(`UNKNOWN MUSIC PROPERTY: ${k}`);});
   Object.keys(melody).forEach(k=>{if(!arrayKeys.includes(k)) errors.push(`UNKNOWN MELODY PROPERTY: ${k}`);});
-
-  /* Non-blocking lane-length warnings */
   const warnings = [];
   if(!errors.length){
     const steps = melody.notes.split(",").length;
@@ -598,17 +674,13 @@ function validateTape(text,filename="cassette.txt"){
       else if(len < need && need % len !== 0) warnings.push(`${key}: ${len} values loop unevenly over ${need}`);
     });
   }
-
   return {valid:errors.length===0,errors,warnings,filename};
 }
 
-/* ================================
-   PARSER
-================================ */
+/* PARSER */
 function parseTape(text,filename="cassette.txt"){
   const sections = {};
   let section = "";
-
   text.split(/\r?\n/).forEach(line=>{
     line = line.trim();
     if(!line || line.startsWith("#") || line.startsWith(";")) return;
@@ -618,885 +690,667 @@ function parseTape(text,filename="cassette.txt"){
     if(eq < 0 || !section) return;
     sections[section][line.slice(0,eq).trim().toLowerCase()] = line.slice(eq+1).trim();
   });
-
   const tape = sections.TAPE || {}, music = sections.MUSIC || {}, melody = sections.MELODY || {};
   const array = key => (melody[key] || "").split(",").filter(v=>v.trim()!=="").map(v=>Number(v.trim()));
-
   return {
-    title:tape.title, style:tape.style, artist:tape.artist, color:tape.color,
-    bpm:Number(music.bpm), wave:(music.wave || "sine").toLowerCase(),
-    notes:array("notes"), bass:array("bass"), chords:array("chords"),
-    kick:array("kick"), snare:array("snare"), hat:array("hat"), filename
+    title:tape.title,style:tape.style,artist:tape.artist,color:tape.color,
+    bpm:Number(music.bpm),wave:(music.wave||"sine").toLowerCase(),
+    notes:array("notes"),bass:array("bass"),chords:array("chords"),
+    kick:array("kick"),snare:array("snare"),hat:array("hat"),filename
   };
 }
 
-/* ================================
-   GITHUB LOADER (with cache)
-================================ */
+/* GITHUB LOADER */
 function readCache(path){
-  try{const raw = localStorage.getItem("retrosonic:"+path); return raw ? JSON.parse(raw) : null;}catch(e){return null;}
+  try{const raw=localStorage.getItem("retrosonic:"+path);return raw?JSON.parse(raw):null;}catch(e){return null;}
 }
 function writeCache(path,files){
   try{
     localStorage.setItem("retrosonic:"+path,JSON.stringify({
-      time:Date.now(),
-      files:files.map(f=>({name:f.name,path:f.path,type:f.type,download_url:f.download_url}))
+      time:Date.now(),files:files.map(f=>({name:f.name,path:f.path,type:f.type,download_url:f.download_url}))
     }));
   }catch(e){}
 }
-
 async function getFolderFiles(path,force=false){
-  const cached = readCache(path);
-  if(!force && cached && Date.now()-cached.time < CACHE_TTL) return cached.files;
-
+  const cached=readCache(path);
+  if(!force && cached && Date.now()-cached.time<CACHE_TTL) return cached.files;
   try{
-    const response = await fetch(getGitHubCollectionURL(path),{cache:"no-store",headers:{"Accept":"application/vnd.github+json"}});
-
+    const response=await fetch(getGitHubCollectionURL(path),{cache:"no-store",headers:{"Accept":"application/vnd.github+json"}});
     if(!response.ok){
-      if(response.status === 404) return [];
-      if(response.status === 403) throw new Error("GITHUB API RATE LIMIT OR ACCESS RESTRICTION. Try again later.");
+      if(response.status===404) return [];
+      if(response.status===403) throw new Error("GITHUB API RATE LIMIT OR ACCESS RESTRICTION. Try again later.");
       throw new Error(`GITHUB API ERROR — HTTP ${response.status} (${path})`);
     }
-
-    const list = await response.json();
+    const list=await response.json();
     if(!Array.isArray(list)) throw new Error(`GITHUB DID NOT RETURN A FOLDER LIST FOR: ${path}`);
-
-    const files = list.filter(f=>f.type==="file" && typeof f.name==="string" && f.name.toLowerCase().endsWith(".txt") && typeof f.download_url==="string");
+    const files=list.filter(f=>f.type==="file" && typeof f.name==="string" && f.name.toLowerCase().endsWith(".txt") && typeof f.download_url==="string");
     writeCache(path,files);
     return files;
   }catch(error){
-    if(cached) return cached.files;   // rate-limited or offline: fall back to the last known list
+    if(cached) return cached.files;
     throw error;
   }
 }
-
 async function loadCollection(force=false){
   stopPlayback();
-  reloadBtn.disabled = true;
-  reloadBtn.textContent = "⏳ Loading...";
-  statusEl.textContent = "CONNECTING TO GITHUB...";
-
-  tracks = []; currentTrack = 0; playDuration = 0; elapsedBeforePause = 0;
-  renderTracks(); updateEmptyPlayer();
-
-  $("collectionErrors").textContent = "";
-  $("collectionNotes").textContent = "";
-  $("collectionCount").textContent = "COLLECTION · LOADING";
-  trackList.innerHTML = '<div class="empty-list">Searching GitHub for cassette files...</div>';
+  reloadBtn.disabled=true;
+  reloadBtn.textContent="⏳ Loading...";
+  statusEl.textContent="CONNECTING TO GITHUB...";
+  tracks=[];currentTrack=0;playDuration=0;elapsedBeforePause=0;
+  renderTracks();updateEmptyPlayer();
+  $("collectionErrors").textContent="";
+  $("collectionNotes").textContent="";
+  $("collectionCount").textContent="COLLECTION · LOADING";
+  trackList.innerHTML='<div class="empty-list">Searching GitHub for cassette files...</div>';
   updateTrackNavigation();
-
   try{
-    const all = [], folderErrors = [];
+    const all=[],folderErrors=[];
     for(const path of COLLECTION_PATHS){
       try{all.push(...await getFolderFiles(path,force));}catch(e){folderErrors.push(e.message);}
     }
-
-    const unique = new Map();
-    all.forEach(f=>{const k = f.path || f.name; if(!unique.has(k)) unique.set(k,f);});
-    const files = [...unique.values()];
-
+    const unique=new Map();
+    all.forEach(f=>{const k=f.path||f.name;if(!unique.has(k))unique.set(k,f);});
+    const files=[...unique.values()];
     if(!files.length){
       if(folderErrors.length) throw new Error(folderErrors.join(" | "));
       throw new Error("NO .TXT FILES FOUND. Checked: "+COLLECTION_PATHS.join(" and "));
     }
-
-    const results = await Promise.all(files.map(async f=>{
+    const results=await Promise.all(files.map(async f=>{
       try{
-        const r = await fetch(f.download_url,{cache:"no-store"});
+        const r=await fetch(f.download_url,{cache:"no-store"});
         if(!r.ok) throw new Error(`HTTP ${r.status}`);
-        const content = await r.text();
-        const v = validateTape(content,f.name);
+        const content=await r.text();
+        const v=validateTape(content,f.name);
         if(!v.valid) throw new Error(summarizeErrors(v.errors));
         return {ok:true,tape:parseTape(content,f.name),warnings:v.warnings.map(w=>`${f.name}: ${w}`)};
-      }catch(e){
-        return {ok:false,error:`${f.name}: ${e.message}`};
-      }
+      }catch(e){return {ok:false,error:`${f.name}: ${e.message}`};}
     }));
-
-    const loaded = results.filter(r=>r.ok).map(r=>r.tape);
-    const errors = results.filter(r=>!r.ok).map(r=>r.error);
-    const warnings = results.flatMap(r=>r.ok ? r.warnings : []);
-
+    const loaded=results.filter(r=>r.ok).map(r=>r.tape);
+    const errors=results.filter(r=>!r.ok).map(r=>r.error);
+    const warnings=results.flatMap(r=>r.ok?r.warnings:[]);
     if(!loaded.length) throw new Error("GITHUB FILES WERE FOUND, BUT NONE CONTAINED VALID CASSETTE DATA. "+errors.join(" | "));
-
     loaded.sort((a,b)=>a.filename.localeCompare(b.filename,undefined,{numeric:true,sensitivity:"base"}));
-    tracks = loaded; currentTrack = 0;
-
-    renderTracks(); updateTrackInfo();
-    playBtn.disabled = false;
-
-    $("collectionCount").textContent = `COLLECTION · ${tracks.length} TAPE${tracks.length===1?"":"S"} LOADED`;
-    if(errors.length) $("collectionErrors").textContent = `⚠ ${errors.length} file(s) skipped: ${errors.join(" | ")}`;
+    tracks=loaded;currentTrack=0;
+    renderTracks();updateTrackInfo();playBtn.disabled=false;
+    $("collectionCount").textContent=`COLLECTION · ${tracks.length} TAPE${tracks.length===1?"":"S"} LOADED`;
+    if(errors.length) $("collectionErrors").textContent=`⚠ ${errors.length} file(s) skipped: ${errors.join(" | ")}`;
     if(warnings.length){
       console.warn("RetroSONIC lane-length notes:\n"+warnings.join("\n"));
-      $("collectionNotes").textContent = `ℹ ${warnings.length} lane-length note(s) — see browser console`;
+      $("collectionNotes").textContent=`ℹ ${warnings.length} lane-length note(s) — see browser console`;
     }
-    statusEl.textContent = "GITHUB COLLECTION READY";
-
+    statusEl.textContent="GITHUB COLLECTION READY";
   }catch(error){
     console.error("Collection loading error:",error);
-    tracks = []; currentTrack = 0; playDuration = 0;
-    renderTracks(); updateEmptyPlayer();
-    $("collectionCount").textContent = "COLLECTION · CONNECTION ERROR";
-    $("collectionErrors").textContent = error.message;
-    statusEl.textContent = "COLLECTION UNAVAILABLE";
-    trackList.innerHTML = `<div class="empty-list">Unable to load the GitHub collection.<br>${escapeHTML(error.message)}</div>`;
+    tracks=[];currentTrack=0;playDuration=0;
+    renderTracks();updateEmptyPlayer();
+    $("collectionCount").textContent="COLLECTION · CONNECTION ERROR";
+    $("collectionErrors").textContent=error.message;
+    statusEl.textContent="COLLECTION UNAVAILABLE";
+    trackList.innerHTML=`<div class="empty-list">Unable to load the GitHub collection.<br>${escapeHTML(error.message)}</div>`;
   }finally{
-    reloadBtn.disabled = false;
-    reloadBtn.textContent = "↻ Reload collection";
+    reloadBtn.disabled=false;
+    reloadBtn.textContent="↻ Reload collection";
     updateTrackNavigation();
   }
 }
-
 function updateEmptyPlayer(){
-  $("nowTitle").textContent = "NO CASSETTE";
-  $("nowStyle").textContent = "WAITING FOR COLLECTION";
-  $("nowBpm").textContent = "--- BPM";
-  $("cassetteLabel").childNodes[0].textContent = "NO CASSETTE";
-  $("cassetteSub").textContent = "SIDE A · SYNTH TAPE";
+  $("nowTitle").textContent="NO CASSETTE";
+  $("nowStyle").textContent="WAITING FOR COLLECTION";
+  $("nowBpm").textContent="--- BPM";
+  $("cassetteLabel").childNodes[0].textContent="NO CASSETTE";
+  $("cassetteSub").textContent="SIDE A · SYNTH TAPE";
   document.documentElement.style.setProperty("--accent","#56d6e8");
-  currentTapeName = ""; playDuration = 0; elapsedBeforePause = 0;
-  durationEl.textContent = "00:00"; elapsedEl.textContent = "00:00";
-  setFill(0);
-  playBtn.disabled = true;
-  setReelDirection(0);
+  currentTapeName="";playDuration=0;elapsedBeforePause=0;
+  durationEl.textContent="00:00";elapsedEl.textContent="00:00";
+  setFill(0);playBtn.disabled=true;setReelDirection(0);
 }
 
-/* ================================
-   TRACK LIST
-================================ */
+/* TRACK LIST */
 function escapeHTML(str){
   return String(str).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-
 function selectTrack(i,fromKeyboard=false){
-  stopPlayback();
-  currentTrack = i;
-  updateTrackInfo();
-  statusEl.textContent = "TAPE SELECTED";
-  if(fromKeyboard){
-    const active = trackList.querySelector(".track.active");
-    if(active) active.focus({preventScroll:true});
-  }
+  stopPlayback();currentTrack=i;updateTrackInfo();statusEl.textContent="TAPE SELECTED";
+  if(fromKeyboard){const active=trackList.querySelector(".track.active");if(active)active.focus({preventScroll:true});}
 }
-
 function renderTracks(){
-  trackList.innerHTML = "";
-
-  if(!tracks.length){
-    trackList.innerHTML = `<div class="empty-list">No tapes available.</div>`;
-    updateTrackNavigation();
-    return;
-  }
-
+  trackList.innerHTML="";
+  if(!tracks.length){trackList.innerHTML='<div class="empty-list">No tapes available.</div>';updateTrackNavigation();return;}
   tracks.forEach((track,i)=>{
-    const item = document.createElement("div");
-    item.className = "track"+(i===currentTrack?" active":"");
-    item.setAttribute("role","button");
-    item.tabIndex = 0;
-    if(i===currentTrack) item.setAttribute("aria-current","true");
-
-    item.innerHTML = `
+    const item=document.createElement("div");
+    item.className="track"+(i===currentTrack?" active":"");
+    item.setAttribute("role","button");item.tabIndex=0;
+    if(i===currentTrack)item.setAttribute("aria-current","true");
+    item.innerHTML=`
       <div class="track-color" style="background:${escapeHTML(track.color)};box-shadow:0 0 12px ${escapeHTML(track.color)}55"></div>
-      <div style="min-width:0">
-        <div class="track-name">${escapeHTML(track.title)}</div>
-        <div class="track-desc">${escapeHTML(track.style)} · ${escapeHTML(track.artist)}</div>
-      </div>
-      <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="track-bpm">${track.bpm} BPM<div class="track-duration">${formatTime(getTrackDuration(track))}</div></div>`;
-
+      <div style="min-width:0"><div class="track-name">${escapeHTML(track.title)}</div><div class="track-desc">${escapeHTML(track.style)} · ${escapeHTML(track.artist)}</div></div>
+      <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="track-bpm">${track.bpm} BPM<div class="track-duration">${formatTime(getTrackDuration(track))}</div></div>`;
     item.addEventListener("click",()=>selectTrack(i));
-    item.addEventListener("keydown",e=>{
-      if(e.key==="Enter" || e.key===" "){e.preventDefault(); selectTrack(i,true);}
-    });
+    item.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectTrack(i,true);}});
     trackList.appendChild(item);
   });
-
   updateTrackNavigation();
 }
-
 function updateTrackInfo(){
   if(!tracks.length){updateEmptyPlayer();return;}
-
-  const t = tracks[currentTrack];
+  const t=tracks[currentTrack];
   document.documentElement.style.setProperty("--accent",t.color);
-  $("nowTitle").textContent = t.title.toUpperCase();
-  $("nowStyle").textContent = `${t.style} · ${t.artist}`;
-  $("nowBpm").textContent = `${t.bpm} BPM`;
-  $("cassetteLabel").childNodes[0].textContent = t.title.toUpperCase();
-  $("cassetteSub").textContent = "SIDE A · SYNTH TAPE";
-
-  currentTapeName = t.title;
-  elapsedBeforePause = 0;
-  stepIndex = 0;
-  updateDurationDisplay();
-  setFill(0);
-  playBtn.disabled = false;
-
-  renderTracks();
-  keepActiveTrackVisible();
+  $("nowTitle").textContent=t.title.toUpperCase();
+  $("nowStyle").textContent=`${t.style} · ${t.artist}`;
+  $("nowBpm").textContent=`${t.bpm} BPM`;
+  $("cassetteLabel").childNodes[0].textContent=t.title.toUpperCase();
+  $("cassetteSub").textContent="SIDE A · SYNTH TAPE";
+  currentTapeName=t.title;elapsedBeforePause=0;stepIndex=0;
+  updateDurationDisplay();setFill(0);playBtn.disabled=false;
+  renderTracks();keepActiveTrackVisible();
 }
 
-/* ================================
-   AUDIO ENGINE
-================================ */
+/* AUDIO ENGINE */
 function ensureAudio(){
   if(!audioCtx){
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-
-    /* mix bus -> limiter -> volume -> speakers (prevents clipping on busy tapes) */
-    masterGain = audioCtx.createGain();
-    const limiter = audioCtx.createDynamicsCompressor();
-    limiter.threshold.value = -12; limiter.knee.value = 10; limiter.ratio.value = 8;
-    limiter.attack.value = .003; limiter.release.value = .2;
-    outputGain = audioCtx.createGain();
-    outputGain.gain.value = Number($("volume").value);
-    masterGain.connect(limiter); limiter.connect(outputGain); outputGain.connect(audioCtx.destination);
-    analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 128; analyser.smoothingTimeConstant = .6;
-    limiter.connect(analyser);
-    vizData = new Uint8Array(analyser.frequencyBinCount);
-
-    /* one shared noise buffer for every snare and hat */
-    noiseBuffer = audioCtx.createBuffer(1,audioCtx.sampleRate,audioCtx.sampleRate);
-    const data = noiseBuffer.getChannelData(0);
-    for(let i=0;i<data.length;i++) data[i] = Math.random()*2-1;
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    masterGain=audioCtx.createGain();
+    const limiter=audioCtx.createDynamicsCompressor();
+    limiter.threshold.value=-12;limiter.knee.value=10;limiter.ratio.value=8;
+    limiter.attack.value=.003;limiter.release.value=.2;
+    outputGain=audioCtx.createGain();outputGain.gain.value=Number($("volume").value);
+    masterGain.connect(limiter);limiter.connect(outputGain);outputGain.connect(audioCtx.destination);
+    analyser=audioCtx.createAnalyser();analyser.fftSize=128;analyser.smoothingTimeConstant=.6;
+    limiter.connect(analyser);vizData=new Uint8Array(analyser.frequencyBinCount);
+    noiseBuffer=audioCtx.createBuffer(1,audioCtx.sampleRate,audioCtx.sampleRate);
+    const data=noiseBuffer.getChannelData(0);
+    for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
   }
-  if(audioCtx.state === "suspended") audioCtx.resume();
+  if(audioCtx.state==="suspended")audioCtx.resume();
 }
-
 function tone(freq,time,duration,wave,volume){
-  if(!audioCtx || freq<=0 || duration<=0) return;
-  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-  osc.type = wave;
-  osc.frequency.setValueAtTime(freq,time);
+  if(!audioCtx||freq<=0||duration<=0)return;
+  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+  osc.type=wave;osc.frequency.setValueAtTime(freq,time);
   gain.gain.setValueAtTime(.0001,time);
   gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),time+.015);
   gain.gain.exponentialRampToValueAtTime(.0001,time+duration);
-  osc.connect(gain); gain.connect(masterGain);
-  registerSource(osc);
-  osc.start(time);
-  osc.stop(time+duration+.03);
+  osc.connect(gain);gain.connect(masterGain);registerSource(osc);
+  osc.start(time);osc.stop(time+duration+.03);
 }
-
-const midiToFreq = note => 440*Math.pow(2,(note-69)/12);
-
+const midiToFreq=note=>440*Math.pow(2,(note-69)/12);
 function drumKick(time){
-  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-  osc.type = "sine";
-  osc.frequency.setValueAtTime(130,time);
-  osc.frequency.exponentialRampToValueAtTime(42,time+.12);
-  gain.gain.setValueAtTime(.45,time);
-  gain.gain.exponentialRampToValueAtTime(.001,time+.16);
-  osc.connect(gain); gain.connect(masterGain);
-  registerSource(osc);
-  osc.start(time);
-  osc.stop(time+.17);
+  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+  osc.type="sine";osc.frequency.setValueAtTime(130,time);osc.frequency.exponentialRampToValueAtTime(42,time+.12);
+  gain.gain.setValueAtTime(.45,time);gain.gain.exponentialRampToValueAtTime(.001,time+.16);
+  osc.connect(gain);gain.connect(masterGain);registerSource(osc);osc.start(time);osc.stop(time+.17);
 }
-
 function drumNoise(time,duration,volume,highpass){
-  if(duration<=0 || !noiseBuffer) return;
-  const source = audioCtx.createBufferSource();
-  source.buffer = noiseBuffer;
-  const offset = Math.random()*Math.max(0,noiseBuffer.duration-duration-.01);
-
-  const filter = audioCtx.createBiquadFilter();
-  filter.type = "highpass";
-  filter.frequency.value = highpass;
-
-  const gain = audioCtx.createGain();
-  gain.gain.setValueAtTime(volume,time);
-  gain.gain.exponentialRampToValueAtTime(.001,time+duration);
-
-  source.connect(filter); filter.connect(gain); gain.connect(masterGain);
-  registerSource(source);
-  source.start(time,offset);
-  source.stop(time+duration);
+  if(duration<=0||!noiseBuffer)return;
+  const source=audioCtx.createBufferSource();source.buffer=noiseBuffer;
+  const offset=Math.random()*Math.max(0,noiseBuffer.duration-duration-.01);
+  const filter=audioCtx.createBiquadFilter();filter.type="highpass";filter.frequency.value=highpass;
+  const gain=audioCtx.createGain();gain.gain.setValueAtTime(volume,time);gain.gain.exponentialRampToValueAtTime(.001,time+duration);
+  source.connect(filter);filter.connect(gain);gain.connect(masterGain);registerSource(source);
+  source.start(time,offset);source.stop(time+duration);
 }
-
-/* One step of every lane. short=true gives the clipped version used while shuttling. */
 function playStep(t,i,time,short){
-  const sd = getStepDuration(t);
-  const note = t.notes[i];
-
-  if(note>0) tone(midiToFreq(note),time,sd*(short?.55:.82),t.wave,.13);
-
-  if(t.bass.length && i%2===0){
-    const b = t.bass[Math.floor(i/2)%t.bass.length];
-    if(b>0) tone(midiToFreq(b),time,sd*(short?.7:1.7),"triangle",short?.19:.22);
+  const sd=getStepDuration(t),note=t.notes[i];
+  if(note>0)tone(midiToFreq(note),time,sd*(short?.55:.82),t.wave,.13);
+  if(t.bass.length&&i%2===0){
+    const b=t.bass[Math.floor(i/2)%t.bass.length];
+    if(b>0)tone(midiToFreq(b),time,sd*(short?.7:1.7),"triangle",short?.19:.22);
   }
-
-  if(t.chords.length && i%4===0){
-    const r = t.chords[Math.floor(i/4)%t.chords.length];
-    if(r>0) [r,r+4,r+7].forEach((n,k)=>tone(midiToFreq(n),time+k*.008,sd*(short?.8:3),"triangle",short?.04:.045));
+  if(t.chords.length&&i%4===0){
+    const r=t.chords[Math.floor(i/4)%t.chords.length];
+    if(r>0)[r,r+4,r+7].forEach((n,k)=>tone(midiToFreq(n),time+k*.008,sd*(short?.8:3),"triangle",short?.04:.045));
   }
-
-  const kick  = t.kick.length  ? t.kick[i%t.kick.length]   : (i%8===0?1:0);
-  const snare = t.snare.length ? t.snare[i%t.snare.length] : (i%8===4?1:0);
-  const hat   = t.hat.length   ? t.hat[i%t.hat.length]     : 1;
-
-  if(kick) drumKick(time);
-  if(snare) drumNoise(time,short?.09:.12,short?.13:.16,900);
-  if(hat) drumNoise(time,short?.03:.035,short?.045:.055,6500);
+  const kick=t.kick.length?t.kick[i%t.kick.length]:(i%8===0?1:0);
+  const snare=t.snare.length?t.snare[i%t.snare.length]:(i%8===4?1:0);
+  const hat=t.hat.length?t.hat[i%t.hat.length]:1;
+  if(kick)drumKick(time);
+  if(snare)drumNoise(time,short?.09:.12,short?.13:.16,900);
+  if(hat)drumNoise(time,short?.03:.035,short?.045:.055,6500);
 }
-
 function scheduleStep(time){
-  const t = tracks[currentTrack];
-  if(!t || stepIndex >= t.notes.length) return;
-  playStep(t,stepIndex,time,false);   // tails are no longer clipped at the end of the tape
-  stepIndex++;
+  const t=tracks[currentTrack];
+  if(!t||stepIndex>=t.notes.length)return;
+  playStep(t,stepIndex,time,false);stepIndex++;
 }
 
-/* ================================
-   SCHEDULER (Web Worker tick: not throttled in background tabs)
-================================ */
+/* SCHEDULER */
 function startTicker(){
-  stopTicker();
-  /* Main-thread timer always runs, so playback can never depend on the worker. */
-  schedulerTimer = setInterval(scheduler,25);
-  lookahead = 1.3;   // safe if only the throttled main-thread timer works (hidden tab)
+  stopTicker();schedulerTimer=setInterval(scheduler,25);lookahead=1.3;
   try{
-    const blob = new Blob(["let t=null;onmessage=e=>{clearInterval(t);if(e.data==='start')t=setInterval(()=>postMessage(0),25)}"],{type:"text/javascript"});
-    const url = URL.createObjectURL(blob);
-    const w = new Worker(url);
-    tickWorker = w;
-    w.onmessage = ()=>{lookahead = .4; scheduler();};   // short lookahead only once ticks really arrive
-    w.onerror = ()=>{lookahead = 1.3; try{w.terminate();}catch(e){} if(tickWorker===w) tickWorker = null;};
-    w.postMessage("start");
-    setTimeout(()=>URL.revokeObjectURL(url),5000);
+    const blob=new Blob(["let t=null;onmessage=e=>{clearInterval(t);if(e.data==='start')t=setInterval(()=>postMessage(0),25)}"],{type:"text/javascript"});
+    const url=URL.createObjectURL(blob),w=new Worker(url);tickWorker=w;
+    w.onmessage=()=>{lookahead=.4;scheduler();};
+    w.onerror=()=>{lookahead=1.3;try{w.terminate();}catch(e){}if(tickWorker===w)tickWorker=null;};
+    w.postMessage("start");setTimeout(()=>URL.revokeObjectURL(url),5000);
   }catch(e){}
-  scheduler();       // schedule the first notes immediately
+  scheduler();
 }
-
 function stopTicker(){
-  if(tickWorker){tickWorker.postMessage("stop"); tickWorker.terminate(); tickWorker = null;}
-  if(schedulerTimer){clearInterval(schedulerTimer); schedulerTimer = null;}
+  if(tickWorker){tickWorker.postMessage("stop");tickWorker.terminate();tickWorker=null;}
+  if(schedulerTimer){clearInterval(schedulerTimer);schedulerTimer=null;}
 }
-
 function scheduler(){
-  if(!tracks.length || !playing || shuttleDirection || !audioCtx) return;
-  const track = tracks[currentTrack], sd = getStepDuration(track);
-
-  while(nextStepTime < audioCtx.currentTime+lookahead){
-    if(stepIndex >= track.notes.length){
-      if(repeatMode !== "one") break;
-      stepIndex = 0;                 // seamless loop: timing simply continues
-    }
-    scheduleStep(nextStepTime);
-    nextStepTime += sd;
+  if(!tracks.length||!playing||shuttleDirection||!audioCtx)return;
+  const track=tracks[currentTrack],sd=getStepDuration(track);
+  while(nextStepTime<audioCtx.currentTime+lookahead){
+    if(stepIndex>=track.notes.length){if(repeatMode!=="one")break;stepIndex=0;}
+    scheduleStep(nextStepTime);nextStepTime+=sd;
   }
 }
 
-/* ================================
-   SHUTTLE SOUND
-================================ */
+/* PLAYBACK POSITION */
 function playShuttleStep(index){
-  const t = tracks[currentTrack];
-  if(!t || index<0 || index>=t.notes.length) return;
+  const t=tracks[currentTrack];if(!t||index<0||index>=t.notes.length)return;
   playStep(t,index,audioCtx.currentTime+.01,true);
 }
-
-/* ================================
-   PLAYBACK POSITION
-   position = audioCtx.currentTime - startTime (single source of truth)
-================================ */
 function getCurrentElapsed(){
-  if(shuttleDirection) return shuttlePosition;
-
-  if(playing && audioCtx){
-    let e = audioCtx.currentTime-startTime;
-    if(repeatMode === "one" && playDuration>0 && e>=playDuration){
-      const loops = Math.floor(e/playDuration);   // wrap with the audio loop
-      startTime += loops*playDuration;
-      e -= loops*playDuration;
+  if(shuttleDirection)return shuttlePosition;
+  if(playing&&audioCtx){
+    let e=audioCtx.currentTime-startTime;
+    if(repeatMode==="one"&&playDuration>0&&e>=playDuration){
+      const loops=Math.floor(e/playDuration);startTime+=loops*playDuration;e-=loops*playDuration;
     }
     return Math.max(0,Math.min(playDuration,e));
   }
   return elapsedBeforePause;
 }
-
-/* Start scheduling from the step nearest to `position`, and align the clock with it. */
 function beginScheduling(position){
-  const track = tracks[currentTrack];
-  const sd = getStepDuration(track);
-  stepIndex = Math.max(0,Math.min(track.notes.length-1,Math.round(position/sd)));
-  elapsedBeforePause = stepIndex*sd;
-  nextStepTime = audioCtx.currentTime+.05;
-  startTime = nextStepTime-elapsedBeforePause;
+  const track=tracks[currentTrack],sd=getStepDuration(track);
+  stepIndex=Math.max(0,Math.min(track.notes.length-1,Math.round(position/sd)));
+  elapsedBeforePause=stepIndex*sd;nextStepTime=audioCtx.currentTime+.05;startTime=nextStepTime-elapsedBeforePause;
 }
-
 function setPlaybackPosition(position){
-  const track = tracks[currentTrack];
-  if(!track) return;
-  elapsedBeforePause = Math.max(0,Math.min(playDuration,position));
-  stepIndex = Math.min(track.notes.length,Math.floor(elapsedBeforePause/getStepDuration(track)));
+  const track=tracks[currentTrack];if(!track)return;
+  elapsedBeforePause=Math.max(0,Math.min(playDuration,position));
+  stepIndex=Math.min(track.notes.length,Math.floor(elapsedBeforePause/getStepDuration(track)));
   updateProgressDisplay(elapsedBeforePause);
 }
-
 function startPlayback(keepTail=false){
-  if(!tracks.length || playing) return;
-  if(shuttleDirection) stopShuttle(false);
-
-  ensureAudio();
-  if(elapsedBeforePause >= playDuration) elapsedBeforePause = 0;
-
-  if(keepTail !== true) stopAllAudioSources();
+  if(!tracks.length||playing)return;
+  if(shuttleDirection)stopShuttle(false);
+  ensureAudio();if(elapsedBeforePause>=playDuration)elapsedBeforePause=0;
+  if(keepTail!==true)stopAllAudioSources();
   beginScheduling(elapsedBeforePause);
-
-  playing = true;
-  setReelDirection(0);
-  setPlayIcon(true);
-  playBtn.title = "Pause";
-  statusEl.textContent = REPEAT_LABELS[repeatMode].status+currentTapeName.toUpperCase();
-
-  startTicker();
-  startViz();
-  cancelAnimationFrame(progressAnimation);
-  updateProgress();
+  playing=true;setReelDirection(0);setPlayIcon(true);playBtn.title="Pause";
+  statusEl.textContent=REPEAT_LABELS[repeatMode].status+currentTapeName.toUpperCase();
+  startTicker();startViz();cancelAnimationFrame(progressAnimation);updateProgress();
 }
-
 function pausePlayback(){
-  if(!playing) return;
-
-  const elapsed = getCurrentElapsed();
-  if(shuttleDirection) stopShuttle(false);
-
-  if(elapsed >= playDuration){finishPlayback(); return;}
-
-  playing = false;
-  stopTicker();
-  cancelAnimationFrame(progressAnimation);
-  stopAllAudioSources();
-
-  elapsedBeforePause = Math.max(0,Math.min(playDuration,elapsed));
-  setReelDirection(0);
-  setPlayIcon(false);
-  playBtn.title = "Play";
-  statusEl.textContent = "PAUSED";
+  if(!playing)return;
+  const elapsed=getCurrentElapsed();
+  if(shuttleDirection)stopShuttle(false);
+  if(elapsed>=playDuration){finishPlayback();return;}
+  playing=false;stopTicker();cancelAnimationFrame(progressAnimation);stopAllAudioSources();
+  elapsedBeforePause=Math.max(0,Math.min(playDuration,elapsed));
+  setReelDirection(0);setPlayIcon(false);playBtn.title="Play";statusEl.textContent="PAUSED";
   updateProgressDisplay(elapsedBeforePause);
 }
-
-/* ================================
-   FINISH
-================================ */
 function finishPlayback(){
-  if(!playing) return;
-  if(shuttleDirection) stopShuttle(false);
+  if(!playing)return;
+  if(shuttleDirection)stopShuttle(false);
   cancelAnimationFrame(progressAnimation);
-
-  if(repeatMode === "all" && tracks.length){
-    playing = false;
-    stopTicker();
-    currentTrack = (currentTrack+1)%tracks.length;
-    updateTrackInfo();
-    startPlayback(true);   // next tape starts; the old tape's last notes still ring out
-    return;
+  if(repeatMode==="all"&&tracks.length){
+    playing=false;stopTicker();currentTrack=(currentTrack+1)%tracks.length;
+    updateTrackInfo();startPlayback(true);return;
   }
-
-  if(repeatMode === "one"){
-    stopAllAudioSources();
-    beginScheduling(0);
-    startTicker();
-    updateProgressDisplay(0);
-    statusEl.textContent = "REPEATING · "+currentTapeName.toUpperCase();
-    progressAnimation = requestAnimationFrame(updateProgress);
-    return;
+  if(repeatMode==="one"){
+    stopAllAudioSources();beginScheduling(0);startTicker();updateProgressDisplay(0);
+    statusEl.textContent="REPEATING · "+currentTapeName.toUpperCase();
+    progressAnimation=requestAnimationFrame(updateProgress);return;
   }
-
-  /* Not stopping the audio sources here: the last notes ring out naturally. */
-  playing = false;
-  stopTicker();
-  setReelDirection(0);
-
-  elapsedBeforePause = playDuration;
-  stepIndex = tracks[currentTrack].notes.length;
-
-  setPlayIcon(false);
-  playBtn.title = "Play";
-  setFill(100);
-  elapsedEl.textContent = formatTime(playDuration);
-  statusEl.textContent = "TRACK FINISHED";
+  playing=false;stopTicker();setReelDirection(0);
+  elapsedBeforePause=playDuration;stepIndex=tracks[currentTrack].notes.length;
+  setPlayIcon(false);playBtn.title="Play";setFill(100);
+  elapsedEl.textContent=formatTime(playDuration);statusEl.textContent="TRACK FINISHED";
 }
-
 function stopPlayback(){
-  if(shuttleDirection) stopShuttle(false);
-
-  if(playing){
-    stopTicker();
-    playing = false;
-  }
-
-  cancelAnimationFrame(progressAnimation);
-  stopAllAudioSources();
-
-  elapsedBeforePause = 0;
-  stepIndex = 0;
-  setReelDirection(0);
-
-  setPlayIcon(false);
-  playBtn.title = "Play";
-  setFill(0);
-  elapsedEl.textContent = "00:00";
-
-  if(tracks.length) statusEl.textContent = "STOPPED";
+  if(shuttleDirection)stopShuttle(false);
+  if(playing){stopTicker();playing=false;}
+  cancelAnimationFrame(progressAnimation);stopAllAudioSources();
+  elapsedBeforePause=0;stepIndex=0;setReelDirection(0);setPlayIcon(false);
+  playBtn.title="Play";setFill(0);elapsedEl.textContent="00:00";
+  if(tracks.length)statusEl.textContent="STOPPED";
 }
+const togglePlayback=()=>playing?pausePlayback():startPlayback();
 
-const togglePlayback = () => playing ? pausePlayback() : startPlayback();
-
-/* ================================
-   HOLD-TO-SHUTTLE
-================================ */
+/* HOLD TO SHUTTLE */
 function updateShuttle(){
-  if(!shuttleDirection || !playing || !audioCtx) return;
-
-  const now = performance.now();
-  const delta = Math.max(0,(now-shuttleLastClock)/1000);
-  shuttleLastClock = now;
-
-  shuttlePosition = Math.max(0,Math.min(playDuration,shuttlePosition+delta*SHUTTLE_SPEED*shuttleDirection));
+  if(!shuttleDirection||!playing||!audioCtx)return;
+  const now=performance.now(),delta=Math.max(0,(now-shuttleLastClock)/1000);
+  shuttleLastClock=now;
+  shuttlePosition=Math.max(0,Math.min(playDuration,shuttlePosition+delta*SHUTTLE_SPEED*shuttleDirection));
   setPlaybackPosition(shuttlePosition);
-
-  const track = tracks[currentTrack];
-  if(!track) return;
-
-  const currentStep = Math.min(track.notes.length-1,Math.floor(shuttlePosition/getStepDuration(track)));
-  if(currentStep !== shuttleLastAudibleStep){
-    stopAllAudioSources();
-    playShuttleStep(currentStep);
-    shuttleLastAudibleStep = currentStep;
+  const track=tracks[currentTrack];if(!track)return;
+  const currentStep=Math.min(track.notes.length-1,Math.floor(shuttlePosition/getStepDuration(track)));
+  if(currentStep!==shuttleLastAudibleStep){
+    stopAllAudioSources();playShuttleStep(currentStep);shuttleLastAudibleStep=currentStep;
   }
-
-  if(shuttleDirection < 0 && shuttlePosition <= 0){
-    stopShuttle(true);
-    statusEl.textContent = "REWOUND TO START";
-    return;
-  }
-
-  if(shuttleDirection > 0 && shuttlePosition >= playDuration){
-    stopShuttle(false);
-    finishPlayback();
-  }
+  if(shuttleDirection<0&&shuttlePosition<=0){stopShuttle(true);statusEl.textContent="REWOUND TO START";return;}
+  if(shuttleDirection>0&&shuttlePosition>=playDuration){stopShuttle(false);finishPlayback();}
 }
-
 function startShuttle(direction){
-  if(!tracks.length || !playDuration) return;
-  if(shuttleDirection === direction) return;
-  if(shuttleDirection) stopShuttle(true);
-
-  if(!playing) startPlayback();
-  if(!playing) return;
-
-  ensureAudio();
-  stopTicker();
-  cancelAnimationFrame(progressAnimation);
-  stopAllAudioSources();
-
-  shuttlePosition = getCurrentElapsed();   // read the real position BEFORE entering shuttle mode
-  shuttleDirection = direction;
-  shuttleLastClock = performance.now();
-  shuttleLastAudibleStep = null;
-
+  if(!tracks.length||!playDuration)return;
+  if(shuttleDirection===direction)return;
+  if(shuttleDirection)stopShuttle(true);
+  if(!playing)startPlayback();
+  if(!playing)return;
+  ensureAudio();stopTicker();cancelAnimationFrame(progressAnimation);stopAllAudioSources();
+  shuttlePosition=getCurrentElapsed();shuttleDirection=direction;
+  shuttleLastClock=performance.now();shuttleLastAudibleStep=null;
   rewindBtn.classList.toggle("shuttling",direction<0);
   fastForwardBtn.classList.toggle("shuttling",direction>0);
-  setReelDirection(direction);
-  startViz();
-
-  statusEl.textContent = direction<0 ? "REWINDING · 3× SPEED" : "FAST FORWARD · 3× SPEED";
-
-  updateShuttle();
-  shuttleTimer = setInterval(updateShuttle,25);
+  setReelDirection(direction);startViz();
+  statusEl.textContent=direction<0?"REWINDING · 3× SPEED":"FAST FORWARD · 3× SPEED";
+  updateShuttle();shuttleTimer=setInterval(updateShuttle,25);
 }
-
 function stopShuttle(resumePlayback=true){
-  if(!shuttleDirection) return;
-
-  if(shuttleTimer){clearInterval(shuttleTimer); shuttleTimer = null;}
-
-  const finalPosition = shuttlePosition;
-  shuttleDirection = 0;
-  rewindBtn.classList.remove("shuttling");
-  fastForwardBtn.classList.remove("shuttling");
-
-  stopAllAudioSources();
-  setPlaybackPosition(finalPosition);
-  setReelDirection(0);
-
-  if(resumePlayback && playing && tracks[currentTrack]){
-    beginScheduling(elapsedBeforePause);
-    startTicker();
-    statusEl.textContent = "PLAYING · "+currentTapeName.toUpperCase();
-    cancelAnimationFrame(progressAnimation);
-    updateProgress();
+  if(!shuttleDirection)return;
+  if(shuttleTimer){clearInterval(shuttleTimer);shuttleTimer=null;}
+  const finalPosition=shuttlePosition;shuttleDirection=0;
+  rewindBtn.classList.remove("shuttling");fastForwardBtn.classList.remove("shuttling");
+  stopAllAudioSources();setPlaybackPosition(finalPosition);setReelDirection(0);
+  if(resumePlayback&&playing&&tracks[currentTrack]){
+    beginScheduling(elapsedBeforePause);startTicker();
+    statusEl.textContent="PLAYING · "+currentTapeName.toUpperCase();
+    cancelAnimationFrame(progressAnimation);updateProgress();
   }
 }
-
 function bindShuttleButton(button,direction){
   button.addEventListener("pointerdown",event=>{
-    if(event.button !== undefined && event.button !== 0) return;
-    event.preventDefault();
-    try{button.setPointerCapture(event.pointerId);}catch(e){}
+    if(event.button!==undefined&&event.button!==0)return;
+    event.preventDefault();try{button.setPointerCapture(event.pointerId);}catch(e){}
     startShuttle(direction);
   });
-
-  const release = event=>{
-    if(shuttleDirection === direction) stopShuttle(true);
-    try{
-      if(event && button.hasPointerCapture(event.pointerId)) button.releasePointerCapture(event.pointerId);
-    }catch(e){}
+  const release=event=>{
+    if(shuttleDirection===direction)stopShuttle(true);
+    try{if(event&&button.hasPointerCapture(event.pointerId))button.releasePointerCapture(event.pointerId);}catch(e){}
   };
-
   button.addEventListener("pointerup",release);
   button.addEventListener("pointercancel",release);
   button.addEventListener("lostpointercapture",release);
   button.addEventListener("contextmenu",e=>e.preventDefault());
 }
-
 bindShuttleButton(rewindBtn,-1);
 bindShuttleButton(fastForwardBtn,1);
 
-/* ================================
-   PROGRESS
-================================ */
+/* PROGRESS */
 function updateProgressDisplay(elapsed){
-  if(!playDuration) return;
-  const safe = Math.max(0,Math.min(elapsed,playDuration));
-  setFill(safe/playDuration*100);
-  elapsedEl.textContent = formatTime(safe);
+  if(!playDuration)return;
+  const safe=Math.max(0,Math.min(elapsed,playDuration));
+  setFill(safe/playDuration*100);elapsedEl.textContent=formatTime(safe);
 }
-
 function updateProgress(){
-  if(!playing || shuttleDirection) return;
-
-  if(scrubbing){   // the user is dragging the bar: don't fight the display
-    progressAnimation = requestAnimationFrame(updateProgress);
-    return;
-  }
-
-  const elapsed = getCurrentElapsed();
-  if(elapsed >= playDuration){finishPlayback(); return;}
-
-  updateProgressDisplay(elapsed);
-  progressAnimation = requestAnimationFrame(updateProgress);
+  if(!playing||shuttleDirection)return;
+  if(scrubbing){progressAnimation=requestAnimationFrame(updateProgress);return;}
+  const elapsed=getCurrentElapsed();
+  if(elapsed>=playDuration){finishPlayback();return;}
+  updateProgressDisplay(elapsed);progressAnimation=requestAnimationFrame(updateProgress);
 }
-
 function formatTime(seconds){
-  if(!Number.isFinite(seconds) || seconds<0) seconds = 0;
+  if(!Number.isFinite(seconds)||seconds<0)seconds=0;
   return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(Math.floor(seconds%60)).padStart(2,"0");
 }
-
 function changeTrack(direction){
-  if(!tracks.length) return;
-  stopPlayback();
-  currentTrack = (currentTrack+direction+tracks.length)%tracks.length;
-  updateTrackInfo();
-  startPlayback();   // next / previous start the new tape right away
+  if(!tracks.length)return;
+  stopPlayback();currentTrack=(currentTrack+direction+tracks.length)%tracks.length;
+  updateTrackInfo();startPlayback();
 }
 
-/* ================================
-   SEEK BAR (click or drag, snapped to the nearest step)
-================================ */
+/* SEEK BAR */
 function jumpTo(targetTime){
-  if(!tracks.length || !playDuration) return;
-  if(shuttleDirection) stopShuttle(false);
-
-  const track = tracks[currentTrack];
-  const target = Math.max(0,Math.min(playDuration,targetTime));
-  const wasPlaying = playing;
-
+  if(!tracks.length||!playDuration)return;
+  if(shuttleDirection)stopShuttle(false);
+  const track=tracks[currentTrack],target=Math.max(0,Math.min(playDuration,targetTime)),wasPlaying=playing;
   stopAllAudioSources();
-
   if(wasPlaying){
-    if(target >= playDuration){finishPlayback(); return;}
-    beginScheduling(target);
-    startTicker();
-    cancelAnimationFrame(progressAnimation);
-    updateProgressDisplay(elapsedBeforePause);
-    progressAnimation = requestAnimationFrame(updateProgress);
-    return;
+    if(target>=playDuration){finishPlayback();return;}
+    beginScheduling(target);startTicker();cancelAnimationFrame(progressAnimation);
+    updateProgressDisplay(elapsedBeforePause);progressAnimation=requestAnimationFrame(updateProgress);return;
   }
-
-  if(target >= playDuration){
-    elapsedBeforePause = playDuration;
-    stepIndex = track.notes.length;
-    updateProgressDisplay(playDuration);
-    statusEl.textContent = "TRACK FINISHED";
-    return;
+  if(target>=playDuration){
+    elapsedBeforePause=playDuration;stepIndex=track.notes.length;
+    updateProgressDisplay(playDuration);statusEl.textContent="TRACK FINISHED";return;
   }
-
-  const sd = getStepDuration(track);
-  stepIndex = Math.max(0,Math.min(track.notes.length-1,Math.round(target/sd)));
-  elapsedBeforePause = stepIndex*sd;
-  updateProgressDisplay(elapsedBeforePause);
-  statusEl.textContent = "PAUSED · "+formatTime(elapsedBeforePause);
+  const sd=getStepDuration(track);
+  stepIndex=Math.max(0,Math.min(track.notes.length-1,Math.round(target/sd)));
+  elapsedBeforePause=stepIndex*sd;updateProgressDisplay(elapsedBeforePause);
+  statusEl.textContent="PAUSED · "+formatTime(elapsedBeforePause);
 }
-
 function pointerToTime(e){
-  const rect = progressBar.getBoundingClientRect();
+  const rect=progressBar.getBoundingClientRect();
   return Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width))*playDuration;
 }
-
 progressBar.addEventListener("pointerdown",e=>{
-  if(!tracks.length || !playDuration) return;
-  if(e.button !== undefined && e.button !== 0) return;
-  e.preventDefault();
-  scrubbing = true;
+  if(!tracks.length||!playDuration|| (e.button!==undefined&&e.button!==0))return;
+  e.preventDefault();scrubbing=true;
   try{progressBar.setPointerCapture(e.pointerId);}catch(err){}
   updateProgressDisplay(pointerToTime(e));
 });
-
-progressBar.addEventListener("pointermove",e=>{
-  if(scrubbing) updateProgressDisplay(pointerToTime(e));
-});
-
+progressBar.addEventListener("pointermove",e=>{if(scrubbing)updateProgressDisplay(pointerToTime(e));});
 progressBar.addEventListener("pointerup",e=>{
-  if(!scrubbing) return;
-  scrubbing = false;
+  if(!scrubbing)return;scrubbing=false;
   try{progressBar.releasePointerCapture(e.pointerId);}catch(err){}
   jumpTo(pointerToTime(e));
 });
+progressBar.addEventListener("pointercancel",()=>{scrubbing=false;if(!playing)updateProgressDisplay(elapsedBeforePause);});
 
-progressBar.addEventListener("pointercancel",()=>{
-  scrubbing = false;
-  if(!playing) updateProgressDisplay(elapsedBeforePause);
-});
-
-/* ================================
-   LOCAL FILE
-================================ */
-$("fileBtn").addEventListener("click",()=>{fileInput.value = ""; fileInput.click();});
-
+/* LOCAL FILE */
+$("fileBtn").addEventListener("click",()=>{fileInput.value="";fileInput.click();});
 fileInput.addEventListener("change",async event=>{
-  const file = event.target.files && event.target.files[0];
-  if(!file) return;
-
+  const file=event.target.files&&event.target.files[0];if(!file)return;
   if(!file.name.toLowerCase().endsWith(".txt")){
-    showCassetteJam("PLEASE SELECT A .TXT CASSETTE FILE");
-    event.target.value = "";
-    return;
+    showCassetteJam("PLEASE SELECT A .TXT CASSETTE FILE");event.target.value="";return;
   }
-
-  statusEl.textContent = "READING CASSETTE...";
-
+  statusEl.textContent="READING CASSETTE...";
   try{
-    const content = await file.text();
-    const validation = validateTape(content,file.name);
-
-    if(!validation.valid){
-      showCassetteJam(`${file.name} — ${summarizeErrors(validation.errors)}`);
-      event.target.value = "";
-      return;
-    }
-
-    stopPlayback();
-    tracks = [parseTape(content,file.name)];
-    currentTrack = 0;
-    renderTracks(); updateTrackInfo();
-
-    $("collectionCount").textContent = "COLLECTION · 1 LOCAL TAPE";
-    $("collectionErrors").textContent = "Local cassette loaded. Use Reload collection to restore the GitHub library.";
-    $("collectionNotes").textContent = validation.warnings.length ? "ℹ "+validation.warnings.join(" · ") : "";
-    statusEl.textContent = "LOCAL CASSETTE LOADED";
+    const content=await file.text(),validation=validateTape(content,file.name);
+    if(!validation.valid){showCassetteJam(`${file.name} — ${summarizeErrors(validation.errors)}`);event.target.value="";return;}
+    stopPlayback();tracks=[parseTape(content,file.name)];currentTrack=0;
+    renderTracks();updateTrackInfo();
+    $("collectionCount").textContent="COLLECTION · 1 LOCAL TAPE";
+    $("collectionErrors").textContent="Local cassette loaded. Use Reload collection to restore the GitHub library.";
+    $("collectionNotes").textContent=validation.warnings.length?"ℹ "+validation.warnings.join(" · "):"";
+    statusEl.textContent="LOCAL CASSETTE LOADED";
   }catch(error){
     console.error("Could not read cassette:",error);
     showCassetteJam(`${file.name} — FILE COULD NOT BE READ`);
   }
-
-  event.target.value = "";
+  event.target.value="";
 });
 
-/* ================================
-   EVENTS
-================================ */
+/* EVENTS */
 playBtn.addEventListener("click",togglePlayback);
 $("stopBtn").addEventListener("click",stopPlayback);
 $("prevBtn").addEventListener("click",()=>changeTrack(-1));
 $("nextBtn").addEventListener("click",()=>changeTrack(1));
 reloadBtn.addEventListener("click",()=>loadCollection(true));
-
 $("volume").addEventListener("input",e=>{
-  const v = Number(e.target.value);
-  $("volumeValue").textContent = Math.round(v*100)+"%";
-  if(outputGain) outputGain.gain.value = v;
+  const v=Number(e.target.value);
+  $("volumeValue").textContent=Math.round(v*100)+"%";
+  if(outputGain)outputGain.gain.value=v;
   e.target.style.setProperty("--v",(v*100)+"%");
 });
-
 $("copyTapeBtn").addEventListener("click",async()=>{
-  const tape = $("fullTapeExample").textContent, message = $("copyStatus");
-  try{
-    await navigator.clipboard.writeText(tape);
-    message.textContent = "✓ Cassette data copied to clipboard!";
-  }catch(error){
-    const area = document.createElement("textarea");
-    area.value = tape;
-    document.body.appendChild(area);
-    area.select();
-    const copied = document.execCommand("copy");
-    area.remove();
-    message.textContent = copied ? "✓ Cassette data copied to clipboard!" : "Select and copy the cassette text manually.";
+  const tape=$("fullTapeExample").textContent,message=$("copyStatus");
+  try{await navigator.clipboard.writeText(tape);message.textContent="✓ Cassette data copied to clipboard!";}
+  catch(error){
+    const area=document.createElement("textarea");area.value=tape;document.body.appendChild(area);
+    area.select();const copied=document.execCommand("copy");area.remove();
+    message.textContent=copied?"✓ Cassette data copied to clipboard!":"Select and copy the cassette text manually.";
   }
 });
 
-/* ================================
-   SPECTRUM VISUALIZER
-================================ */
-const vizCanvas = $("spectrum"), vizCtx = vizCanvas.getContext("2d");
-const VIZ_BARS = 32, vizLevels = new Array(VIZ_BARS).fill(0);
-let analyser = null, vizData = null, vizRunning = false;
-
+/* SPECTRUM VISUALIZER */
+const vizCanvas=$("spectrum"),vizCtx=vizCanvas.getContext("2d");
+const VIZ_BARS=32,vizLevels=new Array(VIZ_BARS).fill(0);
+let analyser=null,vizData=null,vizRunning=false;
 function sizeViz(){
-  const r = vizCanvas.getBoundingClientRect(), d = window.devicePixelRatio || 1;
-  vizCanvas.width = Math.max(1,Math.round(r.width*d));
-  vizCanvas.height = Math.max(1,Math.round(r.height*d));
+  const r=vizCanvas.getBoundingClientRect(),d=window.devicePixelRatio||1;
+  vizCanvas.width=Math.max(1,Math.round(r.width*d));vizCanvas.height=Math.max(1,Math.round(r.height*d));
 }
-
 function renderViz(){
-  const w = vizCanvas.width, h = vizCanvas.height, d = window.devicePixelRatio || 1;
-  const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#56d6e8";
-  vizCtx.clearRect(0,0,w,h);
-  if(analyser && vizData) analyser.getByteFrequencyData(vizData);
-
-  const slot = w/VIZ_BARS, bw = Math.max(2,slot-3*d), seg = Math.max(4*d,h/10), pad = 4*d;
-  let peak = 0;
-
+  const w=vizCanvas.width,h=vizCanvas.height,d=window.devicePixelRatio||1;
+  const accent=getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()||"#56d6e8";
+  vizCtx.clearRect(0,0,w,h);if(analyser&&vizData)analyser.getByteFrequencyData(vizData);
+  const slot=w/VIZ_BARS,bw=Math.max(2,slot-3*d),seg=Math.max(4*d,h/10),pad=4*d;
+  let peak=0;
   for(let i=0;i<VIZ_BARS;i++){
-    const bin = vizData ? Math.min(vizData.length-1,Math.floor(Math.pow(i/VIZ_BARS,1.5)*40)) : 0;
-    const target = vizData ? vizData[bin]/255 : 0;
-    vizLevels[i] = Math.max(target,vizLevels[i]*.86);   // fast attack, slow decay
-    peak = Math.max(peak,vizLevels[i]);
-
-    const usable = h-pad*2, count = Math.max(1,Math.round(vizLevels[i]*usable/seg));
-    const x = i*slot+(slot-bw)/2;
-
+    const bin=vizData?Math.min(vizData.length-1,Math.floor(Math.pow(i/VIZ_BARS,1.5)*40)):0;
+    const target=vizData?vizData[bin]/255:0;
+    vizLevels[i]=Math.max(target,vizLevels[i]*.86);peak=Math.max(peak,vizLevels[i]);
+    const usable=h-pad*2,count=Math.max(1,Math.round(vizLevels[i]*usable/seg)),x=i*slot+(slot-bw)/2;
     for(let s=0;s<count;s++){
-      vizCtx.globalAlpha = (vizLevels[i] > .02 ? .4+.6*(s/Math.max(1,count-1)) : .16);
-      vizCtx.fillStyle = accent;
-      vizCtx.fillRect(x,h-pad-(s+1)*seg+d,bw,seg-2*d);
+      vizCtx.globalAlpha=vizLevels[i]>.02?.4+.6*(s/Math.max(1,count-1)):.16;
+      vizCtx.fillStyle=accent;vizCtx.fillRect(x,h-pad-(s+1)*seg+d,bw,seg-2*d);
     }
   }
-  vizCtx.globalAlpha = 1;
-  return peak;
+  vizCtx.globalAlpha=1;return peak;
 }
-
 function vizLoop(){
-  const peak = renderViz();
-  if(playing || shuttleDirection || peak > .01) requestAnimationFrame(vizLoop);
-  else vizRunning = false;
+  const peak=renderViz();
+  if(playing||shuttleDirection||peak>.01)requestAnimationFrame(vizLoop);
+  else vizRunning=false;
 }
-
-function startViz(){
-  if(vizRunning) return;
-  vizRunning = true;
-  requestAnimationFrame(vizLoop);
-}
-
-window.addEventListener("resize",()=>{sizeViz(); renderViz();});
+function startViz(){if(vizRunning)return;vizRunning=true;requestAnimationFrame(vizLoop);}
+window.addEventListener("resize",()=>{sizeViz();renderViz();});
 
 /* ================================
-   INIT
+   AI COMPOSER
 ================================ */
-durationEl.textContent = "00:00";
-elapsedEl.textContent = "00:00";
-sizeViz(); renderViz();
-setFill(0);
+const AI_ENDPOINT="https://retrosonic-ai.jigokunokatamari.workers.dev/";
+const composerOverlay=$("composerOverlay");
+const composerStatus=$("composerStatus");
+const generatedTape=$("generatedTape");
+
+function setComposerStatus(message,type=""){
+  composerStatus.textContent=message;
+  composerStatus.className="composer-status"+(type?" "+type:"");
+}
+function openComposer(){
+  composerOverlay.classList.add("open");
+  composerOverlay.setAttribute("aria-hidden","false");
+  document.body.classList.add("composer-open");
+  setTimeout(()=>$("aiPrompt").focus(),80);
+}
+function closeComposer(){
+  composerOverlay.classList.remove("open");
+  composerOverlay.setAttribute("aria-hidden","true");
+  document.body.classList.remove("composer-open");
+  $("openComposerBtn").focus();
+}
+$("openComposerBtn").addEventListener("click",openComposer);
+$("closeComposerBtn").addEventListener("click",closeComposer);
+composerOverlay.addEventListener("click",event=>{
+  if(event.target===composerOverlay)closeComposer();
+});
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&composerOverlay.classList.contains("open")){
+    event.preventDefault();closeComposer();
+  }
+});
+$("aiTempo").addEventListener("change",()=>{
+  $("customTempoWrap").hidden=$("aiTempo").value!=="custom";
+});
+function getComposerTempo(){
+  const tempo=$("aiTempo").value==="custom"?Number($("aiCustomTempo").value):Number($("aiTempo").value);
+  if(!Number.isInteger(tempo)||tempo<40||tempo>240)throw new Error("Tempo must be a whole number between 40 and 240 BPM.");
+  return tempo;
+}
+function validateComposerOutput(){
+  const content=generatedTape.value.trim();
+  if(!content){setComposerStatus("There is no tape to validate yet.","bad");return null;}
+  const result=validateTape(content,"ai-generated-tape.txt");
+  if(!result.valid){
+    setComposerStatus("Tape validation failed: "+summarizeErrors(result.errors),"bad");return null;
+  }
+  const warningText=result.warnings.length?" Warnings: "+result.warnings.join(" · "):"";
+  setComposerStatus("✓ Tape format is valid."+warningText,"good");
+  return result;
+}
+$("generateTapeBtn").addEventListener("click",async()=>{
+  const prompt=$("aiPrompt").value.trim();
+  if(!prompt){setComposerStatus("Describe the music you want before generating.","bad");$("aiPrompt").focus();return;}
+  let tempo;
+  try{tempo=getComposerTempo();}catch(error){setComposerStatus(error.message,"bad");return;}
+  const button=$("generateTapeBtn");
+  button.disabled=true;button.textContent="⏳ COMPOSING...";
+  setComposerStatus("Sending your idea to the RetroSONIC composer…");
+  try{
+    const response=await fetch(AI_ENDPOINT,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        prompt,
+        genre:$("aiGenre").value.trim()||"Electronic",
+        tempo,
+        steps:Number($("aiSteps").value),
+        format:"retrosonic-tape-v1"
+      })
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||`Composer request failed (HTTP ${response.status}).`);
+    if(!data.success||typeof data.tape!=="string")throw new Error(data.error||"The composer returned an unexpected response.");
+    generatedTape.value=data.tape.trim();
+    const validation=validateTape(generatedTape.value,"ai-generated-tape.txt");
+    if(!validation.valid){
+      setComposerStatus("Generated, but the tape needs correction: "+summarizeErrors(validation.errors),"bad");
+    }else{
+      setComposerStatus("✓ Tape generated and validated."+(validation.warnings.length?" Notes: "+validation.warnings.join(" · "):""),"good");
+    }
+  }catch(error){
+    console.error("RetroSONIC AI Composer:",error);
+    setComposerStatus(error.message||"Could not reach the composer. Check your connection and try again.","bad");
+  }finally{
+    button.disabled=false;button.textContent="✦ GENERATE TRACK";
+  }
+});
+$("validateGeneratedBtn").addEventListener("click",validateComposerOutput);
+$("playGeneratedBtn").addEventListener("click",()=>{
+  const validation=validateComposerOutput();if(!validation)return;
+  const parsed=parseTape(generatedTape.value.trim(),"AI-generated-tape.txt");
+  stopPlayback();tracks=[parsed];currentTrack=0;
+  renderTracks();updateTrackInfo();
+  $("collectionCount").textContent="COLLECTION · 1 AI-GENERATED TAPE";
+  $("collectionErrors").textContent="AI-generated cassette loaded. Use Reload collection to restore the GitHub library.";
+  $("collectionNotes").textContent=validation.warnings.length?"ℹ "+validation.warnings.join(" · "):"";
+  statusEl.textContent="AI CASSETTE LOADED";
+  closeComposer();
+});
+$("downloadGeneratedBtn").addEventListener("click",()=>{
+  const content=generatedTape.value.trim();
+  if(!content){setComposerStatus("Generate or paste a tape before downloading.","bad");return;}
+  const blob=new Blob([content+"\n"],{type:"text/plain;charset=utf-8"});
+  const url=URL.createObjectURL(blob),link=document.createElement("a");
+  link.href=url;
+  const title=(content.match(/^\s*title\s*=\s*(.+)$/im)||[])[1]||"retrosonic-ai-tape";
+  link.download=title.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+".txt";
+  document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  setComposerStatus("✓ Tape download prepared.","good");
+});
+$("copyGeneratedBtn").addEventListener("click",async()=>{
+  const content=generatedTape.value.trim();
+  if(!content){setComposerStatus("There is no tape to copy yet.","bad");return;}
+  try{
+    await navigator.clipboard.writeText(content);
+    setComposerStatus("✓ Tape copied to clipboard.","good");
+  }catch(error){
+    generatedTape.focus();generatedTape.select();
+    const copied=document.execCommand("copy");
+    setComposerStatus(copied?"✓ Tape copied to clipboard.":"Select the tape text and copy it manually.",copied?"good":"bad");
+  }
+});
+$("clearComposerBtn").addEventListener("click",()=>{
+  $("aiPrompt").value="";generatedTape.value="";
+  setComposerStatus("Composer cleared. Describe a new idea when you're ready.");
+  $("aiPrompt").focus();
+});
+
+/* INIT */
+durationEl.textContent="00:00";
+elapsedEl.textContent="00:00";
+sizeViz();renderViz();setFill(0);
 $("volume").style.setProperty("--v","45%");
 updateTrackNavigation();
 loadCollection();

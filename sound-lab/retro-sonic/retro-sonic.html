@@ -224,6 +224,12 @@ body.is-playing .track.active .eq i{animation:eqBar .8s ease-in-out infinite}
 body.is-playing .track.active .eq i:nth-child(2){animation-duration:.55s;animation-delay:-.2s}
 body.is-playing .track.active .eq i:nth-child(3){animation-duration:.95s;animation-delay:-.5s}
 body.is-playing .track.active .eq i:nth-child(4){animation-duration:.65s;animation-delay:-.1s}
+
+.export-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(3,6,16,.72);backdrop-filter:blur(12px)}
+.export-modal.open{display:flex}.export-dialog{width:min(420px,100%);background:#10182a;border:1px solid #34456a;border-radius:18px;padding:24px;box-shadow:0 20px 80px #0009;text-align:center}
+.export-dialog h2{margin:0 0 8px;color:#8be9fd;font-size:1.25rem;letter-spacing:.08em}.export-dialog p{color:#aab6d1;margin:0 0 20px;font-size:.9rem}
+.export-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}.export-option{padding:18px 12px;border:1px solid #3a4b70;background:#17223a;color:#f3f7ff;border-radius:12px;cursor:pointer;font-weight:800;transition:.2s}
+.export-option:hover{border-color:#8be9fd;background:#213452;transform:translateY(-2px)}.export-option span{display:block;font-size:1.5rem;margin-bottom:8px}.export-cancel{margin-top:16px;width:100%;padding:10px;border:0;background:transparent;color:#91a0bd;cursor:pointer}
 </style>
 </head>
 
@@ -290,7 +296,22 @@ body.is-playing .track.active .eq i:nth-child(4){animation-duration:.65s;animati
     <input type="range" id="volume" min="0" max="1" step=".01" value=".45" aria-label="Volume">
     <span id="volumeValue">45%</span>
   </div>
+  <div class="file-tools" style="margin-top:12px">
+    <button class="primary" id="exportWavBtn" disabled>♫ EXPORT CURRENT TAPE · WAV / MIDI</button>
+  </div>
+  <div class="file-info" id="wavExportStatus" aria-live="polite">Select a cassette, then choose WAV or MIDI export.</div>
 </section>
+<div class="export-modal" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+  <div class="export-dialog">
+    <h2 id="exportModalTitle">EXPORT TAPE</h2>
+    <p>Choose an output format for the current cassette.</p>
+    <div class="export-options">
+      <button class="export-option" id="chooseWav"><span>♫</span>WAV AUDIO<small>Rendered sound</small></button>
+      <button class="export-option" id="chooseMidi"><span>🎹</span>MIDI FILE<small>Editable notes</small></button>
+    </div>
+    <button class="export-cancel" id="cancelExport">CANCEL</button>
+  </div>
+</div>
 
 <section class="panel collection-panel" id="collectionPanel">
   <div class="side-head"><div class="panel-title">TAPE COLLECTION</div></div>
@@ -794,6 +815,7 @@ async function loadCollection(force=false){
   }
 }
 function updateEmptyPlayer(){
+  exportWavBtn.disabled=true;
   $("nowTitle").textContent="NO CASSETTE";
   $("nowStyle").textContent="WAITING FOR COLLECTION";
   $("nowBpm").textContent="--- BPM";
@@ -835,6 +857,7 @@ function renderTracks(){
 function updateTrackInfo(){
   if(!tracks.length){updateEmptyPlayer();return;}
   const t=tracks[currentTrack];
+  exportWavBtn.disabled=false;
   document.documentElement.style.setProperty("--accent",t.color);
   $("nowTitle").textContent=t.title.toUpperCase();
   $("nowStyle").textContent=`${t.style} · ${t.artist}`;
@@ -1158,6 +1181,165 @@ fileInput.addEventListener("change",async event=>{
   }
   event.target.value="";
 });
+
+/* WAV EXPORT — OFFLINE FULL-TRACK RENDER */
+const exportWavBtn=$("exportWavBtn"),wavExportStatus=$("wavExportStatus");
+function writeAscii(view,offset,text){
+  for(let i=0;i<text.length;i++)view.setUint8(offset+i,text.charCodeAt(i));
+}
+function audioBufferToWav(buffer){
+  const channels=buffer.numberOfChannels,sampleRate=buffer.sampleRate;
+  const frames=buffer.length,bytesPerSample=2,blockAlign=channels*bytesPerSample;
+  const dataSize=frames*blockAlign,ab=new ArrayBuffer(44+dataSize),view=new DataView(ab);
+  writeAscii(view,0,"RIFF");view.setUint32(4,36+dataSize,true);
+  writeAscii(view,8,"WAVE");writeAscii(view,12,"fmt ");
+  view.setUint32(16,16,true);view.setUint16(20,1,true);
+  view.setUint16(22,channels,true);view.setUint32(24,sampleRate,true);
+  view.setUint32(28,sampleRate*blockAlign,true);view.setUint16(32,blockAlign,true);
+  view.setUint16(34,16,true);writeAscii(view,36,"data");view.setUint32(40,dataSize,true);
+  const channelData=Array.from({length:channels},(_,c)=>buffer.getChannelData(c));
+  let offset=44;
+  for(let i=0;i<frames;i++){
+    for(let c=0;c<channels;c++){
+      const sample=Math.max(-1,Math.min(1,channelData[c][i]));
+      view.setInt16(offset,sample<0?sample*32768:sample*32767,true);offset+=2;
+    }
+  }
+  return new Blob([ab],{type:"audio/wav"});
+}
+function offlineTone(ctx,destination,freq,time,duration,wave,volume){
+  if(freq<=0||duration<=0)return;
+  const osc=ctx.createOscillator(),gain=ctx.createGain();
+  osc.type=wave;osc.frequency.setValueAtTime(freq,time);
+  gain.gain.setValueAtTime(.0001,time);
+  gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),time+.015);
+  gain.gain.exponentialRampToValueAtTime(.0001,time+duration);
+  osc.connect(gain);gain.connect(destination);osc.start(time);osc.stop(time+duration+.03);
+}
+function offlineKick(ctx,destination,time){
+  const osc=ctx.createOscillator(),gain=ctx.createGain();
+  osc.type="sine";osc.frequency.setValueAtTime(130,time);
+  osc.frequency.exponentialRampToValueAtTime(42,time+.12);
+  gain.gain.setValueAtTime(.45,time);gain.gain.exponentialRampToValueAtTime(.001,time+.16);
+  osc.connect(gain);gain.connect(destination);osc.start(time);osc.stop(time+.17);
+}
+function offlineNoise(ctx,destination,time,duration,volume,highpass){
+  if(duration<=0)return;
+  const length=Math.ceil(ctx.sampleRate*duration),noise=ctx.createBuffer(1,length,ctx.sampleRate);
+  const data=noise.getChannelData(0);
+  for(let i=0;i<length;i++)data[i]=Math.random()*2-1;
+  const source=ctx.createBufferSource();source.buffer=noise;
+  const filter=ctx.createBiquadFilter();filter.type="highpass";filter.frequency.value=highpass;
+  const gain=ctx.createGain();gain.gain.setValueAtTime(volume,time);
+  gain.gain.exponentialRampToValueAtTime(.001,time+duration);
+  source.connect(filter);filter.connect(gain);gain.connect(destination);
+  source.start(time);source.stop(time+duration);
+}
+function renderTapeOffline(t){
+  const sampleRate=44100,stepDuration=60/t.bpm/2;
+  const duration=t.notes.length*stepDuration+1.0;
+  const OfflineCtx=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  if(!OfflineCtx)throw new Error("Offline audio rendering is not supported in this browser.");
+  const ctx=new OfflineCtx(2,Math.ceil(duration*sampleRate),sampleRate);
+  const master=ctx.createGain(),limiter=ctx.createDynamicsCompressor(),out=ctx.createGain();
+  limiter.threshold.value=-12;limiter.knee.value=10;limiter.ratio.value=8;
+  limiter.attack.value=.003;limiter.release.value=.2;
+  out.gain.value=Number($("volume").value);
+  master.connect(limiter);limiter.connect(out);out.connect(ctx.destination);
+  const midiFreq=n=>440*Math.pow(2,(n-69)/12);
+  for(let i=0;i<t.notes.length;i++){
+    const time=i*stepDuration,note=t.notes[i];
+    if(note>0)offlineTone(ctx,master,midiFreq(note),time,stepDuration*.82,t.wave,.13);
+    if(t.bass.length&&i%2===0){
+      const b=t.bass[Math.floor(i/2)%t.bass.length];
+      if(b>0)offlineTone(ctx,master,midiFreq(b),time,stepDuration*1.7,"triangle",.22);
+    }
+    if(t.chords.length&&i%4===0){
+      const root=t.chords[Math.floor(i/4)%t.chords.length];
+      if(root>0)[root,root+4,root+7].forEach((n,k)=>offlineTone(ctx,master,midiFreq(n),time+k*.008,stepDuration*3,"triangle",.045));
+    }
+    const kick=t.kick.length?t.kick[i%t.kick.length]:(i%8===0?1:0);
+    const snare=t.snare.length?t.snare[i%t.snare.length]:(i%8===4?1:0);
+    const hat=t.hat.length?t.hat[i%t.hat.length]:1;
+    if(kick)offlineKick(ctx,master,time);
+    if(snare)offlineNoise(ctx,master,time,.12,.16,900);
+    if(hat)offlineNoise(ctx,master,time,.035,.055,6500);
+  }
+  return ctx.startRendering();
+}
+const exportModal=$("exportModal");
+exportWavBtn.addEventListener("click",()=>{if(tracks[currentTrack])exportModal.classList.add("open");});
+$("cancelExport").addEventListener("click",()=>exportModal.classList.remove("open"));
+exportModal.addEventListener("click",e=>{if(e.target===exportModal)exportModal.classList.remove("open");});
+$("chooseWav").addEventListener("click",()=>{exportModal.classList.remove("open");exportCurrentWav();});
+$("chooseMidi").addEventListener("click",()=>{exportModal.classList.remove("open");exportCurrentMidi();});
+function exportCurrentMidi(){
+  const t=tracks[currentTrack];
+  if(!t||!t.notes.length){wavExportStatus.textContent="Load a valid cassette before exporting.";return;}
+  try{
+    // Standard MIDI File Type 1: separate tempo, melody, bass, chords and drum tracks.
+    const ppq=480,ticksPerStep=240;
+    const u32=n=>[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255];
+    const u16=n=>[(n>>8)&255,n&255];
+    const vlq=n=>{n=Math.max(0,Math.floor(n));let out=[n&127];while((n=Math.floor(n/128))>0)out.unshift((n&127)|128);return out;};
+    const makeTrack=(events)=>{
+      events.sort((a,b)=>a.tick-b.tick || a.order-b.order);
+      const bytes=[];let lastTick=0;
+      for(const e of events){bytes.push(...vlq(e.tick-lastTick),...e.bytes);lastTick=e.tick;}
+      bytes.push(0,0xFF,0x2F,0);
+      return [...[...'MTrk'].map(c=>c.charCodeAt(0)),...u32(bytes.length),...bytes];
+    };
+    const addNote=(events,tick,duration,pitch,velocity,channel=0)=>{
+      if(!Number.isFinite(pitch)||pitch<1||pitch>127)return;
+      events.push({tick,order:1,bytes:[0x90|channel,pitch,velocity]});
+      events.push({tick:tick+Math.max(1,duration),order:0,bytes:[0x80|channel,pitch,0]});
+    };
+    const tempo=Math.round(60000000/Math.max(1,t.bpm));
+    const tempoTrack=[{tick:0,order:0,bytes:[0xFF,0x51,0x03,(tempo>>16)&255,(tempo>>8)&255,tempo&255]}];
+    const melody=[{tick:0,order:0,bytes:[0xC0,80]}];
+    const bass=[{tick:0,order:0,bytes:[0xC1,38]}];
+    const chords=[{tick:0,order:0,bytes:[0xC2,48]}];
+    const drums=[{tick:0,order:0,bytes:[0xC9,0]}];
+    t.notes.forEach((n,i)=>{if(n>0)addNote(melody,i*ticksPerStep,Math.round(ticksPerStep*.82),n,95,0);});
+    t.bass.forEach((n,i)=>{if(n>0)addNote(bass,i*2*ticksPerStep,Math.round(ticksPerStep*1.7),n,105,1);});
+    t.chords.forEach((n,i)=>{if(n>0)[n,n+4,n+7].forEach(p=>addNote(chords,i*4*ticksPerStep,Math.round(ticksPerStep*3),p,65,2));});
+    for(let i=0;i<t.notes.length;i++){
+      const tick=i*ticksPerStep;
+      const kick=t.kick?.[i]??(i%8===0?1:0),snare=t.snare?.[i]??(i%8===4?1:0),hat=t.hat?.[i]??1;
+      if(kick)addNote(drums,tick,100,36,110,9);
+      if(snare)addNote(drums,tick,100,38,95,9);
+      if(hat)addNote(drums,tick,50,42,55,9);
+    }
+    const tracksData=[makeTrack(tempoTrack),makeTrack(melody),makeTrack(bass),makeTrack(chords),makeTrack(drums)];
+    const header=[...[...'MThd'].map(c=>c.charCodeAt(0)),...u32(6),...u16(1),...u16(tracksData.length),...u16(ppq)];
+    const blob=new Blob([new Uint8Array([...header,...tracksData.flat()])],{type:'audio/midi'});
+    const url=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=url;link.download=(t.title||'retrosonic-tape').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.mid';
+    document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);
+    wavExportStatus.textContent=`✓ Standard MIDI exported · ${tracksData.length} tracks · ${t.notes.length} steps · ${t.bpm} BPM`;
+  }catch(error){console.error('RetroSONIC MIDI export:',error);wavExportStatus.textContent='MIDI export failed: '+(error.message||'Unknown error.');}
+}
+async function exportCurrentWav(){
+  const t=tracks[currentTrack];
+  if(!t||!t.notes.length){wavExportStatus.textContent="Load a valid cassette before exporting.";return;}
+  exportWavBtn.disabled=true;exportWavBtn.textContent="⏳ RENDERING WAV...";
+  wavExportStatus.textContent=`Rendering "${t.title}" offline. Longer tapes may take a moment…`;
+  try{
+    const buffer=await renderTapeOffline(t),blob=audioBufferToWav(buffer);
+    const url=URL.createObjectURL(blob),link=document.createElement("a");
+    link.href=url;
+    link.download=(t.title||"retrosonic-tape").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+".wav";
+    document.body.appendChild(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),15000);
+    wavExportStatus.textContent=`✓ WAV exported · ${buffer.duration.toFixed(1)} sec · ${Math.round(buffer.sampleRate/1000)} kHz · 16-bit stereo`;
+  }catch(error){
+    console.error("RetroSONIC WAV export:",error);
+    wavExportStatus.textContent="WAV export failed: "+(error.message||"Unknown rendering error.");
+  }finally{
+    exportWavBtn.disabled=!tracks.length;
+    exportWavBtn.textContent="♫ EXPORT CURRENT TAPE · WAV / MIDI";
+  }
+}
 
 /* EVENTS */
 playBtn.addEventListener("click",togglePlayback);

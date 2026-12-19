@@ -8,7 +8,8 @@ It's a bit of a mixed bag for now. Not everything here is strictly about CSS, an
 
 ## Technologies
 
-Mostly HTML5 CSS3
+Mostly HTML5 and CSS3.
+Maybe a bit of JavaScript and such here and there.
 
 ## Live Preview
 

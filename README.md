@@ -1,42 +1,15 @@
-## CSS Lab
+## CSS Playground
 
-Un espace dédié aux projets et aux expérimentations Web réalisés dans le cadre du module Interface Utilisateur Statique et Adaptative.
+A growing collection of web experiments, creative coding projects, interactive demos and practical explorations of front-end development.
 
-Établissement : INSFP Imerzoukene Mohamed Arezki
-Formation : BTS Développeur Web Full Stack – Groupe 2
-Enseignant : M. Akli Ben Yaou
+Made for my students to explore, experiment and practise.
 
-À propos
-
-Ce dépôt regroupe différents travaux pratiques autour du HTML et du CSS, avec des expérimentations visuelles, des effets animés et la création de sites web.
-
-L'objectif est de mettre en pratique les notions abordées durant le module et d'explorer différentes possibilités offertes par HTML5 et CSS3.
-
-## Structure du dépôt
-
-```text
-css-playground/
-│
-├── README.md
-├── landing.html
-│
-├── motion-lab/
-│   └── css_only_effects_showcase.html
-│
-├── projet-1-solution/
-│   └── index.html
-│
-└── projet-1-solution-V2-MAJ-CSS/
-    └── index.html
-```
+It's a bit of a mixed bag for now. Not everything here is strictly about CSS, and some projects might eventually find a home in a different repository.
 
 ## Technologies
 
-- HTML5
-- CSS3
+Mostly HTML5 CSS3
 
-## Publication
+## Live Preview
 
-Site publié avec **GitHub Pages** depuis la branche `main` (répertoire racine).
-
-[Accéder au CSS Lab](https://aby-devlab.github.io/css-playground/landing.html)
+[Explore The Playground](https://aby-devlab.github.io/css-playground/landing.html)
